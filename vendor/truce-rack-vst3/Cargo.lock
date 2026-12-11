@@ -140,6 +140,7 @@ version = "1.1.5"
 dependencies = [
  "core-foundation",
  "core-foundation-sys",
+ "libc",
  "libloading",
  "thiserror",
  "truce-rack-core",

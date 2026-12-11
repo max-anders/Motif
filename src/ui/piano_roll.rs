@@ -1,20 +1,24 @@
 use std::collections::HashSet;
 
-use egui::{Align, Layout, Pos2, Rect, Response, Sense, Ui, UiBuilder, Vec2};
+use egui::{Align, Color32, Layout, Pos2, Rect, Response, Sense, Ui, UiBuilder, Vec2};
 
 use crate::engine::DawEngine;
 use crate::model::{
-    EditHistory, Note, Project, DEFAULT_NOTE_DURATION_BEATS, MAX_PITCH, MIN_PITCH, SNAP_BEATS,
+    Clip, EditHistory, Note, Project, DEFAULT_NOTE_DURATION_BEATS, MAX_PITCH, MIN_PITCH, SNAP_BEATS,
 };
 use crate::ui::clip_variations::{
     show_variations_panel, show_variations_panel_toggle, VARIATIONS_PANEL_WIDTH,
 };
+use crate::ui::playlist::{
+    apply_clip_drag, clip_resize_mode, finish_clip_drag, ClipDrag, ClipDragMode,
+};
 use crate::ui::theme::ThemeColors;
 use crate::ui::timeline::{
-    apply_editor_wheel_controls, daw_editor_scroll_area, draw_playback_anchor, draw_playhead,
-    draw_ruler, handle_timeline_playhead_pointer, is_timeline_pointer, timeline_x,
-    with_solid_scrollbars, x_to_beat, TimelineMetrics, DEFAULT_BEAT_WIDTH, MAX_BEAT_WIDTH,
-    MIN_BEAT_WIDTH, RULER_HEIGHT, TIMELINE_GUTTER_WIDTH,
+    apply_editor_wheel_controls, apply_horizontal_wheel_controls, arrangement_beat_width_bounds,
+    daw_editor_scroll_area, draw_loop_region, draw_playback_anchor, draw_playhead, draw_ruler,
+    handle_timeline_playhead_pointer, is_timeline_pointer, timeline_x, with_solid_scrollbars,
+    x_to_beat, TimelineMetrics, DEFAULT_BEAT_WIDTH, MAX_BEAT_WIDTH, MIN_BEAT_WIDTH, RULER_HEIGHT,
+    TIMELINE_GUTTER_WIDTH,
 };
 
 /// Fixed width of the pinned piano-key column (left of the scrolling grid).
@@ -39,6 +43,12 @@ const HARD_MAX_BEAT_WIDTH: f32 = 1600.0;
 /// otherwise leaves a small residual offset when the pointer is near an edge,
 /// which reads as the scrollbar "detaching" from the end.
 const EDGE_SNAP_PX: f32 = 24.0;
+/// Song-time strip above the keys: short ruler + one clip lane.
+const CLIP_NAV_RULER: f32 = 16.0;
+const CLIP_NAV_LANE: f32 = 28.0;
+const CLIP_NAV_HEIGHT: f32 = CLIP_NAV_RULER + CLIP_NAV_LANE;
+/// Share of the strip width the open clip fills until the user zooms the strip.
+const CLIP_NAV_FILL: f32 = 0.40;
 pub(crate) const DEFAULT_KEY_HEIGHT: f32 = 18.0;
 pub(crate) const MIN_KEY_HEIGHT: f32 = 8.0;
 pub(crate) const MAX_KEY_HEIGHT: f32 = 48.0;
@@ -134,8 +144,23 @@ pub struct PianoRollUi {
     /// When set, the next `show` applies the zoom-out floor (whole clip in view
     /// with breathing room) and resets horizontal scroll. Cleared after apply.
     pending_fit_horizontal: bool,
+    /// Previous frame's note-grid zoom-out floor. When `beat_width` still matches
+    /// it, a clip-length change (navigator resize) stays fitted so the new bars
+    /// remain in view. Compared against the *previous* floor because the floor
+    /// itself moves when the clip gets longer.
+    grid_fit_floor: f32,
     /// Dismissable right-side clip variations list.
     variations_panel_open: bool,
+    /// Song-time zoom of the clip navigator. Independent of the note grid.
+    strip_beat_width: f32,
+    strip_scroll_x: f32,
+    /// User wheeled the navigator, so stop auto-framing the open clip.
+    strip_custom_view: bool,
+    pending_strip_fit: bool,
+    strip_drag: Option<ClipDrag>,
+    strip_drag_moved: bool,
+    strip_dragging_playhead: bool,
+    open_clip_request: Option<u64>,
 }
 
 impl PianoRollUi {
@@ -150,6 +175,11 @@ impl PianoRollUi {
     /// Fit the next paint to the clip zoom-out floor (used when opening from playlist).
     pub fn request_fit_horizontal(&mut self) {
         self.pending_fit_horizontal = true;
+        self.pending_strip_fit = true;
+    }
+
+    pub fn take_open_clip_request(&mut self) -> Option<u64> {
+        self.open_clip_request.take()
     }
 
     pub fn set_selection(&mut self, note_ids: impl IntoIterator<Item = u64>) {
@@ -215,7 +245,16 @@ impl Default for PianoRollUi {
             scroll_offset: Vec2::new(0.0, initial_scroll_y),
             grid_view_w: 0.0,
             pending_fit_horizontal: false,
+            grid_fit_floor: 0.0,
             variations_panel_open: true,
+            strip_beat_width: DEFAULT_BEAT_WIDTH,
+            strip_scroll_x: 0.0,
+            strip_custom_view: false,
+            pending_strip_fit: true,
+            strip_drag: None,
+            strip_drag_moved: false,
+            strip_dragging_playhead: false,
+            open_clip_request: None,
         }
     }
 }
@@ -230,6 +269,64 @@ impl PianoRollUi {
         history: &mut EditHistory,
         theme: &ThemeColors,
     ) {
+        if project.midi_clip(clip_id).is_none() {
+            return;
+        }
+        self.audition_track_id = project.track_id_for_clip(clip_id).unwrap_or(0);
+        let track_id = self.audition_track_id;
+        let full = ui.available_rect_before_wrap();
+        let panel_w = if self.variations_panel_open {
+            VARIATIONS_PANEL_WIDTH.min(full.width() * 0.35)
+        } else {
+            0.0
+        };
+        let editor_right = full.right() - panel_w;
+        // Clip navigator: song-time strip for this track, above the note editor.
+        // Its zoom is not the note grid's zoom.
+        let nav_area = Rect::from_min_max(
+            full.min,
+            Pos2::new(
+                editor_right,
+                (full.top() + CLIP_NAV_HEIGHT).min(full.bottom()),
+            ),
+        );
+        let editor = Rect::from_min_max(
+            Pos2::new(full.left(), nav_area.bottom()),
+            Pos2::new(editor_right, full.bottom()),
+        );
+        // Side-by-side layout under the navigator: a fixed key column + corner on
+        // the left, the ruler across the top-right, and the scrolling note grid
+        // filling the rest. The keyboard/ruler are separate widgets beside the
+        // grid, not overlays baked into the scroll content, so beat 0 can never
+        // slide under the keyboard. Variations panel (when open) sits as an inner
+        // column on the right, beside the navigator as well.
+        let corner = Rect::from_min_max(
+            editor.min,
+            Pos2::new(
+                editor.left() + KEY_COLUMN_WIDTH,
+                editor.top() + RULER_HEIGHT,
+            ),
+        );
+        let ruler_area = Rect::from_min_max(
+            Pos2::new(editor.left() + KEY_COLUMN_WIDTH, editor.top()),
+            Pos2::new(editor_right, editor.top() + RULER_HEIGHT),
+        );
+        let keys_area = Rect::from_min_max(
+            Pos2::new(editor.left(), editor.top() + RULER_HEIGHT),
+            Pos2::new(editor.left() + KEY_COLUMN_WIDTH, editor.bottom()),
+        );
+        let grid_area = Rect::from_min_max(
+            Pos2::new(
+                editor.left() + KEY_COLUMN_WIDTH,
+                editor.top() + RULER_HEIGHT,
+            ),
+            Pos2::new(editor_right, editor.bottom()),
+        );
+        let variations_panel = Rect::from_min_max(Pos2::new(editor_right, full.top()), full.max);
+
+        self.show_clip_nav(
+            ui, nav_area, clip_id, track_id, project, engine, history, theme,
+        );
         let (clip_start, total_beats, beats_per_bar) = {
             let Some(clip) = project.midi_clip(clip_id) else {
                 return;
@@ -240,37 +337,6 @@ impl PianoRollUi {
                 project.beats_per_bar,
             )
         };
-        self.audition_track_id = project.track_id_for_clip(clip_id).unwrap_or(0);
-        let track_id = self.audition_track_id;
-        let full = ui.available_rect_before_wrap();
-        let panel_w = if self.variations_panel_open {
-            VARIATIONS_PANEL_WIDTH.min(full.width() * 0.35)
-        } else {
-            0.0
-        };
-        let editor_right = full.right() - panel_w;
-        // Side-by-side layout: a fixed key column + corner on the left, the ruler
-        // across the top-right, and the scrolling note grid filling the rest. The
-        // keyboard/ruler are separate widgets beside the grid, not overlays baked
-        // into the scroll content, so beat 0 can never slide under the keyboard.
-        // Variations panel (when open) sits as an inner column on the right.
-        let corner = Rect::from_min_max(
-            full.min,
-            Pos2::new(full.left() + KEY_COLUMN_WIDTH, full.top() + RULER_HEIGHT),
-        );
-        let ruler_area = Rect::from_min_max(
-            Pos2::new(full.left() + KEY_COLUMN_WIDTH, full.top()),
-            Pos2::new(editor_right, full.top() + RULER_HEIGHT),
-        );
-        let keys_area = Rect::from_min_max(
-            Pos2::new(full.left(), full.top() + RULER_HEIGHT),
-            Pos2::new(full.left() + KEY_COLUMN_WIDTH, full.bottom()),
-        );
-        let grid_area = Rect::from_min_max(
-            Pos2::new(full.left() + KEY_COLUMN_WIDTH, full.top() + RULER_HEIGHT),
-            Pos2::new(editor_right, full.bottom()),
-        );
-        let variations_panel = Rect::from_min_max(Pos2::new(editor_right, full.top()), full.max);
 
         // Horizontal viewport actually available to scroll content: the grid area
         // minus the always-visible vertical scrollbar (measured last frame). Using
@@ -296,16 +362,25 @@ impl PianoRollUi {
         let min_beat_width = (fit_beat_width * MIN_CLIP_VIEW_FILL)
             .max(MIN_BEAT_WIDTH)
             .min(max_beat_width);
-        if self.pending_fit_horizontal {
-            // Opening from playlist/devices: land at the zoom-out floor so the
-            // whole clip is visible with Bitwig-style breathing room.
+        // Stay on the zoom-out floor when the navigator lengthens the clip (or
+        // the window resizes) so the new bars stay in view. A wheel zoom leaves
+        // the floor; compare to last frame's floor, not the new one, because
+        // lengthening moves the floor itself.
+        let at_fit_floor =
+            self.pending_fit_horizontal || (self.beat_width - self.grid_fit_floor).abs() <= 1.0;
+        if at_fit_floor {
+            // Only re-home scroll when the floor actually moved (clip length or
+            // window). A long clip pinned at MIN_BEAT_WIDTH must still scroll.
+            let floor_moved = (min_beat_width - self.grid_fit_floor).abs() > 1.0;
             self.beat_width = min_beat_width;
-            self.scroll_offset.x = 0.0;
+            if self.pending_fit_horizontal || floor_moved {
+                self.scroll_offset.x = 0.0;
+            }
             self.pending_fit_horizontal = false;
         } else {
-            // Re-fit on window resize / clip length change, not just on wheel.
             self.beat_width = self.beat_width.clamp(min_beat_width, max_beat_width);
         }
+        self.grid_fit_floor = min_beat_width;
 
         let did_h_zoom = apply_editor_wheel_controls(
             ui,
@@ -573,7 +648,7 @@ impl PianoRollUi {
         // Playhead spans ruler + grid, clipped to the right of the key column so
         // it never draws over the keyboard, corner, or variations panel.
         let playhead_clip =
-            Rect::from_min_max(Pos2::new(grid_area.left(), full.top()), grid_area.max);
+            Rect::from_min_max(Pos2::new(grid_area.left(), ruler_area.top()), grid_area.max);
         let clip_painter = ui.painter().with_clip_rect(playhead_clip);
         draw_playback_anchor(
             &clip_painter,
@@ -610,12 +685,571 @@ impl PianoRollUi {
             }
         } else {
             let toggle_rect = Rect::from_min_size(
-                Pos2::new(editor_right - 88.0, full.top() + 2.0),
+                Pos2::new(editor_right - 88.0, ruler_area.top() + 2.0),
                 Vec2::new(84.0, RULER_HEIGHT - 4.0),
             );
             show_variations_panel_toggle(ui, toggle_rect, &mut self.variations_panel_open, theme);
         }
     }
+
+    #[allow(clippy::too_many_arguments)]
+    fn show_clip_nav(
+        &mut self,
+        ui: &mut Ui,
+        nav_area: Rect,
+        clip_id: u64,
+        track_id: u64,
+        project: &mut Project,
+        engine: &mut dyn DawEngine,
+        history: &mut EditHistory,
+        theme: &ThemeColors,
+    ) {
+        if nav_area.height() < CLIP_NAV_HEIGHT * 0.5 {
+            return;
+        }
+        let view_w = (nav_area.width() - KEY_COLUMN_WIDTH).max(1.0);
+        let arrangement = project.arrangement_length_beats().max(1.0);
+        let Some((clip_start, clip_len)) = project
+            .clip(clip_id)
+            .map(|clip| (clip.start_beats(), clip.length_beats().max(SNAP_BEATS)))
+        else {
+            return;
+        };
+        let (min_bw, max_bw) = arrangement_beat_width_bounds(view_w, arrangement);
+        let preferred = clip_nav_beat_width(view_w, clip_len, arrangement);
+
+        if self.pending_strip_fit {
+            self.strip_beat_width = preferred;
+            self.strip_scroll_x =
+                clip_nav_scroll(view_w, preferred, arrangement, clip_start, clip_len);
+            self.strip_custom_view = false;
+            self.pending_strip_fit = false;
+        } else if self.strip_drag.is_none() && !self.strip_custom_view {
+            self.strip_beat_width = preferred;
+            self.strip_scroll_x =
+                clip_nav_scroll(view_w, preferred, arrangement, clip_start, clip_len);
+        } else {
+            self.strip_beat_width = self.strip_beat_width.clamp(min_bw, max_bw);
+        }
+
+        let label = Rect::from_min_max(
+            nav_area.min,
+            Pos2::new(nav_area.left() + KEY_COLUMN_WIDTH, nav_area.bottom()),
+        );
+        let timeline = Rect::from_min_max(Pos2::new(label.right(), nav_area.top()), nav_area.max);
+
+        if self.strip_drag.is_none() {
+            let before_w = self.strip_beat_width;
+            apply_horizontal_wheel_controls(
+                ui,
+                timeline,
+                &mut self.strip_beat_width,
+                &mut self.strip_scroll_x,
+                min_bw,
+                max_bw,
+                0.0,
+            );
+            let max_scroll = (arrangement * self.strip_beat_width - view_w).max(0.0);
+            let scrolled = scroll_clip_nav(ui, timeline, &mut self.strip_scroll_x, max_scroll);
+            if (self.strip_beat_width - before_w).abs() > f32::EPSILON || scrolled {
+                self.strip_custom_view = true;
+            }
+        }
+        let max_scroll = (arrangement * self.strip_beat_width - view_w).max(0.0);
+        self.strip_scroll_x = self.strip_scroll_x.clamp(0.0, max_scroll);
+
+        let geom = ClipNavGeom::new(label, timeline, self.strip_scroll_x, self.strip_beat_width);
+        let response = ui.interact(
+            nav_area,
+            ui.id().with("piano_roll_clip_nav"),
+            Sense::click_and_drag(),
+        );
+        self.handle_clip_nav_pointer(
+            &response, &geom, clip_id, track_id, project, engine, history,
+        );
+        self.paint_clip_nav(
+            ui, nav_area, &geom, clip_id, track_id, project, engine, theme,
+        );
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn handle_clip_nav_pointer(
+        &mut self,
+        response: &Response,
+        geom: &ClipNavGeom,
+        clip_id: u64,
+        track_id: u64,
+        project: &mut Project,
+        engine: &mut dyn DawEngine,
+        history: &mut EditHistory,
+    ) {
+        if let Some(hover) = response.hover_pos() {
+            if let Some(hit) = nav_hit(project, track_id, geom, hover) {
+                if hit.id == clip_id && hit.resize.is_some() {
+                    response
+                        .ctx
+                        .set_cursor_icon(egui::CursorIcon::ResizeHorizontal);
+                }
+            }
+        }
+
+        if self.strip_dragging_playhead {
+            handle_timeline_playhead_pointer(
+                response,
+                geom.ruler_map,
+                geom.lane_map,
+                geom.metrics,
+                engine,
+                &mut self.strip_dragging_playhead,
+                0.0,
+            );
+            return;
+        }
+
+        let primary_down = response
+            .ctx
+            .input(|input| input.pointer.button_down(egui::PointerButton::Primary));
+        let end_drag = response.drag_stopped() || (!primary_down && self.strip_drag.is_some());
+        if end_drag {
+            if let Some(drag) = self.strip_drag.take() {
+                let mut selected = HashSet::new();
+                finish_clip_drag(
+                    project,
+                    history,
+                    &mut selected,
+                    &drag,
+                    self.strip_drag_moved,
+                );
+                self.strip_drag_moved = false;
+                return;
+            }
+        }
+
+        if let Some(drag) = self.strip_drag.clone() {
+            if primary_down && (response.dragged() || response.drag_started()) {
+                self.strip_drag_moved = true;
+                if matches!(
+                    drag.mode(),
+                    ClipDragMode::ResizeStart | ClipDragMode::ResizeEnd
+                ) {
+                    response
+                        .ctx
+                        .set_cursor_icon(egui::CursorIcon::ResizeHorizontal);
+                }
+                let pointer = response
+                    .interact_pointer_pos()
+                    .unwrap_or(response.rect.center());
+                apply_clip_drag(project, &drag, x_to_beat(geom.map, pointer.x, geom.metrics));
+            }
+            return;
+        }
+
+        let Some(pointer) = response
+            .interact_pointer_pos()
+            .or_else(|| response.hover_pos())
+        else {
+            return;
+        };
+        let press = response
+            .ctx
+            .input(|input| input.pointer.press_origin())
+            .unwrap_or(pointer);
+
+        if response.drag_started_by(egui::PointerButton::Primary) {
+            if let Some(hit) = nav_hit(project, track_id, geom, press) {
+                if hit.id == clip_id {
+                    history.begin(project);
+                    let drag = ClipDrag::single(
+                        hit.id,
+                        track_id,
+                        hit.resize.unwrap_or(ClipDragMode::Move),
+                        x_to_beat(geom.map, press.x, geom.metrics),
+                        hit.start,
+                        hit.length,
+                    );
+                    self.strip_drag_moved = true;
+                    apply_clip_drag(project, &drag, x_to_beat(geom.map, pointer.x, geom.metrics));
+                    self.strip_drag = Some(drag);
+                    return;
+                }
+            }
+        }
+
+        let over_timeline = geom.timeline.contains(pointer) || geom.timeline.contains(press);
+        if over_timeline {
+            let handled = handle_timeline_playhead_pointer(
+                response,
+                geom.ruler_map,
+                geom.lane_map,
+                geom.metrics,
+                engine,
+                &mut self.strip_dragging_playhead,
+                0.0,
+            );
+            if handled {
+                return;
+            }
+        }
+
+        if response.clicked_by(egui::PointerButton::Primary) && !response.dragged() {
+            if let Some(hit) = nav_hit(project, track_id, geom, pointer) {
+                if hit.midi && hit.id != clip_id {
+                    self.open_clip_request = Some(hit.id);
+                }
+            }
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn paint_clip_nav(
+        &self,
+        ui: &Ui,
+        nav_area: Rect,
+        geom: &ClipNavGeom,
+        clip_id: u64,
+        track_id: u64,
+        project: &Project,
+        engine: &dyn DawEngine,
+        theme: &ThemeColors,
+    ) {
+        let painter = ui.painter();
+        painter.rect_filled(geom.label, 0.0, theme.gutter_bg);
+        let track_name = project
+            .track(track_id)
+            .map(|track| track.name.as_str())
+            .unwrap_or("Clip");
+        painter.text(
+            geom.label.center(),
+            egui::Align2::CENTER_CENTER,
+            clip_nav_label(track_name),
+            egui::FontId::proportional(11.0),
+            theme.track_header_text,
+        );
+        painter.line_segment(
+            [geom.label.right_top(), geom.label.right_bottom()],
+            egui::Stroke::new(1.5_f32, theme.key_divider),
+        );
+
+        let ruler_vis = Rect::from_min_max(
+            geom.timeline.min,
+            Pos2::new(geom.timeline.right(), geom.timeline.top() + CLIP_NAV_RULER),
+        );
+        let lane_vis = Rect::from_min_max(
+            Pos2::new(geom.timeline.left(), ruler_vis.bottom()),
+            geom.timeline.max,
+        );
+        painter.rect_filled(ruler_vis, 0.0, theme.ruler_bg);
+        painter.rect_filled(lane_vis, 0.0, theme.lane_bg);
+
+        let clip_painter = painter.with_clip_rect(geom.timeline);
+        let arrangement = project.arrangement_length_beats().max(1.0);
+        let beats_per_bar = project.beats_per_bar.max(1.0);
+        paint_nav_bars(
+            &clip_painter,
+            geom,
+            ruler_vis,
+            lane_vis,
+            arrangement,
+            beats_per_bar,
+            theme,
+        );
+
+        if let Some((loop_start, loop_end)) = project.loop_span() {
+            draw_loop_region(
+                &clip_painter,
+                geom.ruler_map,
+                geom.lane_map,
+                geom.metrics,
+                loop_start,
+                loop_end,
+                theme,
+                None,
+            );
+        }
+
+        if let Some(track) = project.track(track_id) {
+            for clip in track.clips.iter().filter(|clip| clip.id() != clip_id) {
+                paint_nav_clip(&clip_painter, geom, clip, false, theme);
+            }
+            if let Some(clip) = track.clips.iter().find(|clip| clip.id() == clip_id) {
+                paint_nav_clip(&clip_painter, geom, clip, true, theme);
+            }
+        }
+
+        draw_playhead(
+            &clip_painter,
+            geom.ruler_map,
+            geom.lane_map,
+            geom.metrics,
+            engine.current_beats(),
+            true,
+            theme,
+        );
+        painter.line_segment(
+            [nav_area.left_bottom(), nav_area.right_bottom()],
+            egui::Stroke::new(1.0_f32, theme.separator),
+        );
+    }
+}
+
+struct ClipNavGeom {
+    label: Rect,
+    timeline: Rect,
+    /// Shifted so `timeline_x` / `x_to_beat` put beat 0 at `timeline.left - scroll`.
+    map: Rect,
+    ruler_map: Rect,
+    lane_map: Rect,
+    metrics: TimelineMetrics,
+}
+
+impl ClipNavGeom {
+    fn new(label: Rect, timeline: Rect, scroll: f32, beat_width: f32) -> Self {
+        let map = Rect::from_min_max(
+            Pos2::new(timeline.left() - KEY_COLUMN_WIDTH - scroll, timeline.top()),
+            timeline.max,
+        );
+        let ruler_map = Rect::from_min_max(
+            map.min,
+            Pos2::new(map.right(), timeline.top() + CLIP_NAV_RULER),
+        );
+        let lane_map = Rect::from_min_max(
+            Pos2::new(map.left(), timeline.top() + CLIP_NAV_RULER),
+            map.max,
+        );
+        Self {
+            label,
+            timeline,
+            map,
+            ruler_map,
+            lane_map,
+            metrics: TimelineMetrics { beat_width },
+        }
+    }
+}
+
+struct NavHit {
+    id: u64,
+    start: f32,
+    length: f32,
+    midi: bool,
+    resize: Option<ClipDragMode>,
+}
+
+fn clip_nav_beat_width(view_w: f32, clip_len: f32, arrangement: f32) -> f32 {
+    let (min_bw, max_bw) = arrangement_beat_width_bounds(view_w, arrangement);
+    let len = clip_len.max(SNAP_BEATS);
+    (view_w * CLIP_NAV_FILL / len).clamp(min_bw, max_bw)
+}
+
+fn clip_nav_scroll(
+    view_w: f32,
+    beat_width: f32,
+    arrangement: f32,
+    clip_start: f32,
+    clip_len: f32,
+) -> f32 {
+    let center = clip_start + clip_len.max(0.0) * 0.5;
+    let max_scroll = (arrangement.max(1.0) * beat_width - view_w).max(0.0);
+    (center * beat_width - view_w * 0.5).clamp(0.0, max_scroll)
+}
+
+fn clip_nav_rect(map: Rect, lane: Rect, start: f32, end: f32, metrics: TimelineMetrics) -> Rect {
+    let left = timeline_x(map, start, metrics);
+    let right = timeline_x(map, end, metrics);
+    Rect::from_min_max(
+        Pos2::new(left + 1.0, lane.top() + 2.0),
+        Pos2::new((right - 1.0).max(left + 4.0), lane.bottom() - 2.0),
+    )
+}
+
+fn scroll_clip_nav(ui: &Ui, viewport: Rect, scroll: &mut f32, max_scroll: f32) -> bool {
+    if !ui.rect_contains_pointer(viewport) {
+        return false;
+    }
+    let (modifiers, delta) = ui.input(|input| (input.modifiers, input.smooth_scroll_delta));
+    if modifiers.ctrl || modifiers.command || modifiers.mac_cmd || modifiers.alt {
+        return false;
+    }
+    let dx = if delta.x.abs() >= delta.y.abs() {
+        -delta.x
+    } else {
+        -delta.y
+    };
+    if dx == 0.0 {
+        return false;
+    }
+    let before = *scroll;
+    *scroll = (*scroll + dx).clamp(0.0, max_scroll);
+    *scroll != before
+}
+
+fn clip_nav_label(name: &str) -> String {
+    let mut chars = name.chars();
+    let trimmed: String = chars.by_ref().take(9).collect();
+    if chars.next().is_some() {
+        format!("{trimmed}...")
+    } else {
+        trimmed
+    }
+}
+
+fn clip_nav_colors(clip: &Clip, open: bool, theme: &ThemeColors) -> (Color32, Color32) {
+    let audio = clip.as_audio().is_some();
+    let linked = clip
+        .as_midi()
+        .map(|midi| midi.link_group_id.is_some())
+        .unwrap_or(false);
+    let fill = if clip.muted() {
+        if open {
+            theme.clip_fill_selected.gamma_multiply(0.35)
+        } else if audio {
+            theme.clip_fill.gamma_multiply(0.4)
+        } else {
+            theme.lane_bg.gamma_multiply(0.75)
+        }
+    } else if linked && !open {
+        theme.clip_linked_fill
+    } else if open && audio {
+        theme.clip_fill_selected.gamma_multiply(0.85)
+    } else if open {
+        theme.clip_fill_selected
+    } else if audio {
+        theme.clip_fill.gamma_multiply(0.75)
+    } else {
+        theme.clip_fill
+    };
+    let stroke = if open {
+        theme.clip_stroke_selected
+    } else if linked {
+        theme.clip_linked_stroke
+    } else {
+        theme.clip_stroke
+    };
+    (fill, stroke)
+}
+
+fn nav_hit(project: &Project, track_id: u64, geom: &ClipNavGeom, pos: Pos2) -> Option<NavHit> {
+    if !geom.timeline.contains(pos) {
+        return None;
+    }
+    let track = project.track(track_id)?;
+    let clip = track.clips.iter().rev().find(|clip| {
+        clip_nav_rect(
+            geom.map,
+            geom.lane_map,
+            clip.start_beats(),
+            clip.end_beats(),
+            geom.metrics,
+        )
+        .contains(pos)
+    })?;
+    let bounds = clip_nav_rect(
+        geom.map,
+        geom.lane_map,
+        clip.start_beats(),
+        clip.end_beats(),
+        geom.metrics,
+    );
+    Some(NavHit {
+        id: clip.id(),
+        start: clip.start_beats(),
+        length: clip.length_beats(),
+        midi: clip.as_midi().is_some(),
+        resize: clip_resize_mode(bounds, pos.x),
+    })
+}
+
+fn paint_nav_bars(
+    painter: &egui::Painter,
+    geom: &ClipNavGeom,
+    ruler_vis: Rect,
+    lane_vis: Rect,
+    arrangement: f32,
+    beats_per_bar: f32,
+    theme: &ThemeColors,
+) {
+    let first_beat = x_to_beat(geom.map, geom.timeline.left(), geom.metrics).max(0.0);
+    let last_beat = x_to_beat(geom.map, geom.timeline.right(), geom.metrics);
+    let bar = beats_per_bar.max(1.0);
+    let bar_px = bar * geom.metrics.beat_width;
+    let step = ((28.0 / bar_px.max(0.01)).ceil() as i32).max(1);
+    let first_bar = (first_beat / bar).floor() as i32;
+    let last_bar = (last_beat / bar).ceil() as i32;
+    let mut bar_index = first_bar - first_bar.rem_euclid(step);
+    if bar_index < 0 {
+        bar_index = 0;
+    }
+    while bar_index <= last_bar {
+        let beat = bar_index as f32 * bar;
+        if beat > arrangement + bar {
+            break;
+        }
+        let x = timeline_x(geom.map, beat, geom.metrics);
+        painter.line_segment(
+            [
+                Pos2::new(x, lane_vis.top()),
+                Pos2::new(x, lane_vis.bottom()),
+            ],
+            egui::Stroke::new(1.0_f32, theme.tick_major),
+        );
+        painter.line_segment(
+            [
+                Pos2::new(x, ruler_vis.bottom()),
+                Pos2::new(x, ruler_vis.bottom() - 5.0),
+            ],
+            egui::Stroke::new(1.0_f32, theme.tick_major),
+        );
+        painter.text(
+            Pos2::new(x + 3.0, ruler_vis.top() + 1.0),
+            egui::Align2::LEFT_TOP,
+            format!("{}", bar_index + 1),
+            egui::FontId::monospace(9.0),
+            theme.ruler_text,
+        );
+        bar_index += step;
+    }
+}
+
+fn paint_nav_clip(
+    painter: &egui::Painter,
+    geom: &ClipNavGeom,
+    clip: &Clip,
+    open: bool,
+    theme: &ThemeColors,
+) {
+    let rect = clip_nav_rect(
+        geom.map,
+        geom.lane_map,
+        clip.start_beats(),
+        clip.end_beats(),
+        geom.metrics,
+    );
+    if rect.right() < geom.timeline.left() || rect.left() > geom.timeline.right() {
+        return;
+    }
+    let (fill, stroke) = clip_nav_colors(clip, open, theme);
+    painter.rect(
+        rect,
+        3.0,
+        fill,
+        egui::Stroke::new(if open { 1.5_f32 } else { 1.0_f32 }, stroke),
+        egui::StrokeKind::Inside,
+    );
+    if rect.width() <= 28.0 {
+        return;
+    }
+    let name = if clip.as_audio().is_some() {
+        format!("A {}", clip.name())
+    } else {
+        clip.name().to_string()
+    };
+    painter.with_clip_rect(rect.shrink(3.0)).text(
+        Pos2::new(rect.left() + 4.0, rect.center().y),
+        egui::Align2::LEFT_CENTER,
+        name,
+        egui::FontId::proportional(10.0),
+        theme.clip_label,
+    );
 }
 
 /// Beat-mapping rect for the grid scroll content. The shared `timeline_x` /
@@ -1757,4 +2391,33 @@ pub(crate) fn pitch_name(pitch: u8) -> String {
     ];
     let octave = (pitch as i32 / 12) - 1;
     format!("{}{}", NAMES[(pitch % 12) as usize], octave)
+}
+
+#[cfg(test)]
+mod clip_nav_tests {
+    use super::{clip_nav_beat_width, clip_nav_scroll};
+
+    #[test]
+    fn short_clip_stays_wide_enough_to_grab() {
+        let view_w = 400.0;
+        let width = clip_nav_beat_width(view_w, 4.0, 200.0);
+        // 40% of the strip is 160px for a 4-beat clip -> 40 px/beat.
+        assert!((width - 40.0).abs() < 0.01);
+    }
+
+    #[test]
+    fn long_song_can_still_zoom_out_to_fit() {
+        let view_w = 400.0;
+        let width = clip_nav_beat_width(view_w, 200.0, 200.0);
+        let fit = view_w / 200.0 * 0.90;
+        assert!((width - fit).abs() < 0.05);
+    }
+
+    #[test]
+    fn scroll_centers_clip_and_does_not_go_negative() {
+        let centered = clip_nav_scroll(400.0, 40.0, 200.0, 100.0, 4.0);
+        assert!(centered > 0.0);
+        let at_start = clip_nav_scroll(400.0, 40.0, 200.0, 0.0, 4.0);
+        assert_eq!(at_start, 0.0);
+    }
 }

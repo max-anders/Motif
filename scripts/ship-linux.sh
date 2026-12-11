@@ -124,14 +124,21 @@ DESKTOP_FILE="$DESKTOP_DIR/$APP_ID.desktop"
 BINARY_SRC="$PROJECT_DIR/target/release/$EXE_NAME"
 BINARY_DST="$INSTALL_DIR/$EXE_NAME"
 
-echo "Building release ($EXE_NAME)..."
+echo "Building release ($EXE_NAME + motif-plugin-host)..."
 (
   cd "$PROJECT_DIR"
-  cargo build --release
+  cargo build --release --bins
 )
 
 if [[ ! -x "$BINARY_SRC" ]]; then
   echo "Missing release binary: $BINARY_SRC" >&2
+  exit 1
+fi
+
+HOST_SRC="$PROJECT_DIR/target/release/motif-plugin-host"
+HOST_DST="$INSTALL_DIR/motif-plugin-host"
+if [[ ! -x "$HOST_SRC" ]]; then
+  echo "Missing release helper: $HOST_SRC" >&2
   exit 1
 fi
 
@@ -140,6 +147,8 @@ mkdir -p "$INSTALL_DIR" "$DESKTOP_DIR"
 echo "Installing to $INSTALL_DIR"
 cp -f "$BINARY_SRC" "$BINARY_DST"
 chmod +x "$BINARY_DST"
+cp -f "$HOST_SRC" "$HOST_DST"
+chmod +x "$HOST_DST"
 
 echo "Writing launcher $DESKTOP_FILE"
 {
@@ -163,6 +172,7 @@ update-desktop-database "$DESKTOP_DIR" >/dev/null 2>&1 || true
 echo "Done"
 echo "  App:      $APP_NAME ($APP_ID)"
 echo "  Binary:   $BINARY_DST"
+echo "  Helper:   $HOST_DST (must sit next to Motif for yabridge scan/load)"
 echo "  Data CWD: $DATA_DIR (settings.json, plugin_cache.json)"
 echo "  Menu:     $DESKTOP_FILE"
 

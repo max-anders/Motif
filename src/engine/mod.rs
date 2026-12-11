@@ -88,9 +88,9 @@ pub struct TrackPerformance {
 #[allow(unused_imports)]
 // EntryCategory: public catalog surface, consumed once the effect picker lands
 pub use plugins::{
-    packed_version_for_entry, plugin_gl_software_enabled, plugin_gui_may_abort_host, CatalogEntry,
-    EditorCloseBinding, EditorPoll, EntryCategory, HostX11, PluginCatalog, PluginParamInfo,
-    PluginRef, PLUGIN_CACHE_FILE,
+    is_yabridge_path, packed_version_for_entry, plugin_gl_software_enabled,
+    plugin_gui_may_abort_host, CatalogEntry, EditorCloseBinding, EditorPoll, EntryCategory,
+    HostX11, PluginCatalog, PluginParamInfo, PluginRef, PLUGIN_CACHE_FILE,
 };
 pub use sample::{decode_audio_file, DecodedAudio};
 
@@ -219,8 +219,10 @@ pub trait DawEngine {
     }
 
     /// Open the native plugin editor for a slot (UI thread).
-    /// `host_x11` should be Motif's Display + window so the editor parent shares the
-    /// same X11 connection as winit (required for clickable GUIs under XWayland).
+    /// `host_x11` is Motif's screen + main window id (`transient_for`) so the
+    /// editor dialog floats with Motif. In-process plugins create the X11 parent
+    /// in Motif; sandboxed (yabridge) slots send OpenEditor to the child, which
+    /// owns its own parent window and pumps `on_idle`.
     /// `forward_transport` grabs Space so it drives Motif transport while the
     /// editor is focused, instead of going to the plugin.
     fn open_plugin_editor(

@@ -16,6 +16,7 @@ use std::mem::MaybeUninit;
 use std::os::raw::{c_int, c_long, c_uint};
 use std::ptr;
 
+use serde::{Deserialize, Serialize};
 use x11::keysym::XK_space;
 use x11::xlib::{
     self, Atom, CWBackPixel, CWBorderPixel, CWEventMask, ClientMessage, ConfigureNotify,
@@ -33,7 +34,7 @@ const DEFAULT_WIDTH: c_uint = 800;
 const DEFAULT_HEIGHT: c_uint = 600;
 
 /// Close chord for a focused plugin editor (from Motif shortcut settings).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct EditorCloseBinding {
     pub key_name: String,
     pub ctrl_or_cmd: bool,

@@ -29,9 +29,10 @@ use crate::model::{
 
 use super::metronome::MetronomeRunner;
 use super::piano::PianoSynth;
+use super::plugins::sandbox::{SandboxClient, SandboxRtHandle};
 use super::plugins::{
-    load_and_activate, CatalogEntry, HostedPlugin, PluginCatalog, PluginEditorHost,
-    PluginParamInfo, PluginRef,
+    load_and_activate, CatalogEntry, EditorCloseBinding, HostedPlugin, PluginCatalog,
+    PluginEditorHost, PluginParamInfo, PluginRef,
 };
 use super::rt_priority::RtPriorityState;
 use super::sequencer::{RtClock, RtNote, RtSequencer, SeqEvent};
@@ -138,7 +139,12 @@ pub struct ParamTouchEvent {
 struct VoiceLoadResult {
     track_id: u64,
     instrument: TrackInstrument,
-    result: Result<HostedPlugin, String>,
+    result: Result<LoadedVoice, String>,
+}
+
+enum LoadedVoice {
+    InProcess(HostedPlugin),
+    Sandboxed(SandboxClient),
 }
 
 /// Result of a background insert-FX device load. A device's plugin identity
@@ -150,14 +156,90 @@ struct VoiceLoadResult {
 struct DeviceLoadResult {
     track_id: u64,
     device_id: u64,
-    result: Result<HostedPlugin, String>,
+    result: Result<LoadedVoice, String>,
 }
 
 enum TrackVoice {
     Piano(PianoSynth),
     Plugin(Arc<Mutex<HostedPlugin>>),
+    Sandboxed(SandboxRtHandle),
     /// Plugin selected but failed to load/activate — stays silent.
     Silent,
+}
+
+enum PluginSlot {
+    InProcess(Arc<Mutex<HostedPlugin>>),
+    Sandboxed(SandboxClient),
+}
+
+/// MIDI/param sink used by block-rate automation for both in-process plugins
+/// and the sandbox event ring.
+trait MidiParamSink {
+    fn push_param(&mut self, param_id: u32, native_value: f64, sample_offset: u32);
+}
+
+impl MidiParamSink for HostedPlugin {
+    fn push_param(&mut self, param_id: u32, native_value: f64, sample_offset: u32) {
+        HostedPlugin::push_param(self, param_id, native_value, sample_offset);
+    }
+}
+
+impl MidiParamSink for SandboxRtHandle {
+    fn push_param(&mut self, param_id: u32, native_value: f64, sample_offset: u32) {
+        SandboxRtHandle::push_param(self, param_id, native_value, sample_offset);
+    }
+}
+
+fn slot_from_loaded(loaded: LoadedVoice) -> (PluginSlot, Arc<Vec<PluginParamInfo>>) {
+    match loaded {
+        LoadedVoice::InProcess(plugin) => {
+            let params = Arc::new(plugin.parameters());
+            (PluginSlot::InProcess(Arc::new(Mutex::new(plugin))), params)
+        }
+        LoadedVoice::Sandboxed(client) => {
+            let params = Arc::new(client.parameters().to_vec());
+            (PluginSlot::Sandboxed(client), params)
+        }
+    }
+}
+
+fn project_device_unique_id(project: &Project, track_id: u64, device_id: u64) -> Option<String> {
+    project.track(track_id).and_then(|track| {
+        track
+            .devices
+            .iter()
+            .find(|device| device.id == device_id)
+            .map(|device| device.unique_id.clone())
+    })
+}
+
+fn rt_voice_from_slot(slot: &PluginSlot) -> TrackVoice {
+    match slot {
+        PluginSlot::InProcess(plugin) => TrackVoice::Plugin(Arc::clone(plugin)),
+        PluginSlot::Sandboxed(client) => TrackVoice::Sandboxed(client.rt_handle()),
+    }
+}
+
+fn fx_plugin_from_slot(slot: &PluginSlot) -> FxPlugin {
+    match slot {
+        PluginSlot::InProcess(plugin) => FxPlugin::InProcess(Arc::clone(plugin)),
+        PluginSlot::Sandboxed(client) => FxPlugin::Sandboxed(client.rt_handle()),
+    }
+}
+
+fn capture_slot_state(
+    slot: &mut PluginSlot,
+    format: crate::model::PluginFormat,
+) -> Option<Vec<u8>> {
+    match slot {
+        PluginSlot::InProcess(plugin) => {
+            // try_lock, never lock: blocking here holds the mutex the audio
+            // callback needs and starves it for as long as getState takes.
+            let guard = plugin.try_lock().ok()?;
+            guard.save_state_blob(format).ok()
+        }
+        PluginSlot::Sandboxed(client) => client.save_state_blob(format).ok(),
+    }
 }
 
 /// A plugin-bearing value retired from the audio callback. Hosted plugins must
@@ -174,13 +256,19 @@ enum RetiredResource {
     FxChain(Vec<FxSlot>),
 }
 
+#[derive(Clone)]
+enum FxPlugin {
+    InProcess(Arc<Mutex<HostedPlugin>>),
+    Sandboxed(SandboxRtHandle),
+}
+
 /// One insert-FX slot in a track's serial chain (RT-side). Cheap to clone
 /// (an `Arc` bump) since the UI thread rebuilds and resends the whole chain
 /// on any add/remove/reorder/bypass change.
 #[derive(Clone)]
 struct FxSlot {
     device_id: u64,
-    plugin: Arc<Mutex<HostedPlugin>>,
+    plugin: FxPlugin,
     bypassed: bool,
 }
 
@@ -463,7 +551,7 @@ impl AudioCallbackState {
     /// Ship a retired voice to the UI thread for dropping. Piano/Silent voices
     /// carry no native plugin and are safe to drop here.
     fn retire_voice(&self, voice: TrackVoice) {
-        if matches!(voice, TrackVoice::Plugin(_)) {
+        if matches!(voice, TrackVoice::Plugin(_) | TrackVoice::Sandboxed(_)) {
             let _ = self.retire_tx.send(RetiredResource::Voice(voice));
         }
     }
@@ -478,7 +566,7 @@ impl AudioCallbackState {
     fn reset_all(&mut self) {
         let retire_tx = self.retire_tx.clone();
         for (_, voice) in self.voices.drain() {
-            if matches!(voice, TrackVoice::Plugin(_)) {
+            if matches!(voice, TrackVoice::Plugin(_) | TrackVoice::Sandboxed(_)) {
                 let _ = retire_tx.send(RetiredResource::Voice(voice));
             }
         }
@@ -513,6 +601,9 @@ impl AudioCallbackState {
                             self.perf.lock_skips.fetch_add(1, Ordering::Relaxed);
                         }
                     }
+                    Some(TrackVoice::Sandboxed(handle)) => {
+                        handle.push_note_on(pitch, velocity, 0);
+                    }
                     Some(TrackVoice::Silent) | None => {}
                 },
                 Ok(AudioCommand::NoteOff { track_id, pitch }) => {
@@ -524,6 +615,9 @@ impl AudioCallbackState {
                             } else {
                                 self.perf.lock_skips.fetch_add(1, Ordering::Relaxed);
                             }
+                        }
+                        Some(TrackVoice::Sandboxed(handle)) => {
+                            handle.push_note_off(pitch, 0);
                         }
                         Some(TrackVoice::Silent) | None => {}
                     }
@@ -547,6 +641,13 @@ impl AudioCallbackState {
                                         pending.events.clear();
                                         pending.force_all_notes_off = true;
                                     }
+                                }
+                            }
+                            TrackVoice::Sandboxed(handle) => {
+                                handle.all_notes_off();
+                                if let Some(pending) = self.pending_events.get_mut(track_id) {
+                                    pending.events.clear();
+                                    pending.force_all_notes_off = false;
                                 }
                             }
                             TrackVoice::Silent => {}
@@ -874,7 +975,7 @@ impl AudioCallbackState {
         apply_automation: bool,
         apply_modulation: bool,
         apply_macros: bool,
-        plugin: &mut HostedPlugin,
+        plugin: &mut impl MidiParamSink,
     ) {
         param_id_scratch.clear();
         if apply_automation {
@@ -999,7 +1100,7 @@ impl AudioCallbackState {
         apply_automation: bool,
         apply_modulation: bool,
         apply_macros: bool,
-        plugin: &mut HostedPlugin,
+        plugin: &mut impl MidiParamSink,
     ) {
         param_id_scratch.clear();
         if apply_automation {
@@ -1264,7 +1365,7 @@ impl AudioCallbackState {
                             apply_automation,
                             apply_modulation,
                             apply_macros,
-                            &mut guard,
+                            &mut *guard,
                         );
                     }
                     // Edges deferred by an earlier lost lock go first, at offset
@@ -1310,6 +1411,53 @@ impl AudioCallbackState {
                     lock_skips += 1;
                     self.perf.lock_skips.fetch_add(1, Ordering::Relaxed);
                     defer_events(&mut self.pending_events, track_id, track_events);
+                }
+            } else if let Some(TrackVoice::Sandboxed(handle)) = self.voices.get_mut(&track_id) {
+                voice_kind = TrackVoiceKind::Plugin;
+                if apply_automation || apply_modulation || apply_macros {
+                    Self::push_params_for_instrument(
+                        &mut self.param_id_scratch,
+                        &mut self.mod_index_scratch,
+                        track_id,
+                        lanes,
+                        modulators,
+                        macros,
+                        &self.track_phases_scratch,
+                        block_start_beat,
+                        apply_automation,
+                        apply_modulation,
+                        apply_macros,
+                        handle,
+                    );
+                }
+                if let Some(pending) = self.pending_events.get_mut(&track_id) {
+                    if pending.force_all_notes_off {
+                        handle.all_notes_off();
+                        pending.force_all_notes_off = false;
+                    }
+                    for event in pending.events.drain(..) {
+                        if event.on {
+                            handle.push_note_on(event.pitch, event.velocity, 0);
+                        } else {
+                            handle.push_note_off(event.pitch, 0);
+                        }
+                    }
+                }
+                for event in track_events {
+                    if event.on {
+                        handle.push_note_on(event.pitch, event.velocity, event.frame);
+                    } else {
+                        handle.push_note_off(event.pitch, event.frame);
+                    }
+                }
+                if handle.render_instrument(
+                    frames,
+                    transport,
+                    &mut self.tmp_l[..frames],
+                    &mut self.tmp_r[..frames],
+                ) {
+                    lock_skips += 1;
+                    self.perf.lock_skips.fetch_add(1, Ordering::Relaxed);
                 }
             } else if matches!(self.voices.get(&track_id), Some(TrackVoice::Silent)) {
                 voice_kind = TrackVoiceKind::Silent;
@@ -1359,46 +1507,78 @@ impl AudioCallbackState {
             // Serial insert-FX chain, pre-fader: each non-bypassed device
             // replaces tmp_l/tmp_r in place before gain/pan is applied below.
             let fx_started = Instant::now();
-            if let Some(chain) = self.fx_chains.remove(&track_id) {
-                for slot in &chain {
+            if let Some(mut chain) = self.fx_chains.remove(&track_id) {
+                for slot in &mut chain {
                     if slot.bypassed {
                         continue;
                     }
-                    if let Ok(mut guard) = slot.plugin.try_lock() {
-                        if apply_automation || apply_modulation || apply_macros {
-                            Self::push_params_for_device(
-                                &mut self.param_id_scratch,
-                                &mut self.mod_index_scratch,
-                                track_id,
-                                lanes,
-                                modulators,
-                                macros,
-                                &self.track_phases_scratch,
-                                block_start_beat,
-                                slot.device_id,
-                                apply_automation,
-                                apply_modulation,
-                                apply_macros,
-                                &mut guard,
-                            );
+                    match &mut slot.plugin {
+                        FxPlugin::InProcess(plugin) => {
+                            if let Ok(mut guard) = plugin.try_lock() {
+                                if apply_automation || apply_modulation || apply_macros {
+                                    Self::push_params_for_device(
+                                        &mut self.param_id_scratch,
+                                        &mut self.mod_index_scratch,
+                                        track_id,
+                                        lanes,
+                                        modulators,
+                                        macros,
+                                        &self.track_phases_scratch,
+                                        block_start_beat,
+                                        slot.device_id,
+                                        apply_automation,
+                                        apply_modulation,
+                                        apply_macros,
+                                        &mut *guard,
+                                    );
+                                }
+                                guard.process_effect(
+                                    frames,
+                                    transport,
+                                    &mut self.tmp_l[..frames],
+                                    &mut self.tmp_r[..frames],
+                                    &mut self.param_touch_scratch,
+                                );
+                                for &param_id in &self.param_touch_scratch {
+                                    let _ = param_touch_tx.try_send(ParamTouchEvent {
+                                        track_id,
+                                        device_id: Some(slot.device_id),
+                                        param_id,
+                                    });
+                                }
+                            } else {
+                                lock_skips += 1;
+                                self.perf.lock_skips.fetch_add(1, Ordering::Relaxed);
+                            }
                         }
-                        guard.process_effect(
-                            frames,
-                            transport,
-                            &mut self.tmp_l[..frames],
-                            &mut self.tmp_r[..frames],
-                            &mut self.param_touch_scratch,
-                        );
-                        for &param_id in &self.param_touch_scratch {
-                            let _ = param_touch_tx.try_send(ParamTouchEvent {
-                                track_id,
-                                device_id: Some(slot.device_id),
-                                param_id,
-                            });
+                        FxPlugin::Sandboxed(handle) => {
+                            if apply_automation || apply_modulation || apply_macros {
+                                Self::push_params_for_device(
+                                    &mut self.param_id_scratch,
+                                    &mut self.mod_index_scratch,
+                                    track_id,
+                                    lanes,
+                                    modulators,
+                                    macros,
+                                    &self.track_phases_scratch,
+                                    block_start_beat,
+                                    slot.device_id,
+                                    apply_automation,
+                                    apply_modulation,
+                                    apply_macros,
+                                    handle,
+                                );
+                            }
+                            if handle.render_effect(
+                                frames,
+                                transport,
+                                &mut self.tmp_l[..frames],
+                                &mut self.tmp_r[..frames],
+                            ) {
+                                lock_skips += 1;
+                                self.perf.lock_skips.fetch_add(1, Ordering::Relaxed);
+                            }
                         }
-                    } else {
-                        lock_skips += 1;
-                        self.perf.lock_skips.fetch_add(1, Ordering::Relaxed);
                     }
                 }
                 self.fx_chains.insert(track_id, chain);
@@ -1643,7 +1823,7 @@ pub struct AudioEngine {
     load_tx: Option<SyncSender<VoiceLoadResult>>,
     load_rx: Receiver<VoiceLoadResult>,
     /// UI-side handles to hosted insert-FX devices, keyed by `(track_id, device_id)`.
-    device_slots: HashMap<(u64, u64), Arc<Mutex<HostedPlugin>>>,
+    device_slots: HashMap<(u64, u64), PluginSlot>,
     /// Last chain signature `(device_id, bypassed)` in order sent to the audio
     /// thread per track — diffed against the live project each sync.
     device_chain_sig: HashMap<u64, Vec<(u64, bool)>>,
@@ -1652,6 +1832,10 @@ pub struct AudioEngine {
     device_chain_dirty: HashSet<u64>,
     /// In-flight background device loads.
     pending_device_loads: HashSet<(u64, u64)>,
+    /// Last unique_id that failed to load (or whose sandbox child exited) per
+    /// device slot. `sync_devices` skips respawn while identity is unchanged
+    /// so a Wine/yabridge abort cannot fork-bomb the helper.
+    failed_device_loads: HashMap<(u64, u64), String>,
     device_load_tx: Option<SyncSender<DeviceLoadResult>>,
     device_load_rx: Receiver<DeviceLoadResult>,
     /// Commands waiting for audio-thread channel space (never block UI / never drop MIDI).
@@ -1665,7 +1849,7 @@ pub struct AudioEngine {
     command_tx: Option<SyncSender<AudioCommand>>,
     sample_rate: f32,
     /// UI-side handles to the same plugin instances the audio thread mixes.
-    plugin_slots: HashMap<u64, Arc<Mutex<HostedPlugin>>>,
+    plugin_slots: HashMap<u64, PluginSlot>,
     /// Parameter metadata enumerated once at load time. Cached so per-frame
     /// automation sync never has to take the RT-shared plugin mutex (a blocking
     /// `lock()` there starves the audio callback's `try_lock()` -> dropouts).
@@ -1674,6 +1858,10 @@ pub struct AudioEngine {
     device_params: HashMap<(u64, u64), Arc<Vec<PluginParamInfo>>>,
     /// Open native plugin editor windows (UI thread).
     editor_host: PluginEditorHost,
+    /// Close chord forwarded to sandboxed child editors (native host has its own copy).
+    editor_close_binding: EditorCloseBinding,
+    /// Visible sandbox editors (child-owned X11); titles for the open-editors strip.
+    sandbox_editors: HashMap<PluginRef, String>,
     track_meters: Arc<Mutex<Vec<(u64, f32, f32)>>>,
     master_meter: Arc<Mutex<(f32, f32)>>,
     lfo_phases_ui: Arc<Mutex<Vec<(u64, u64, f32)>>>,
@@ -1750,6 +1938,7 @@ impl AudioEngine {
                     device_chain_sig: HashMap::new(),
                     device_chain_dirty: HashSet::new(),
                     pending_device_loads: HashSet::new(),
+                    failed_device_loads: HashMap::new(),
                     device_load_tx: Some(device_load_tx),
                     device_load_rx,
                     pending_cmds: VecDeque::new(),
@@ -1761,6 +1950,8 @@ impl AudioEngine {
                     plugin_params: HashMap::new(),
                     device_params: HashMap::new(),
                     editor_host: PluginEditorHost::default(),
+                    editor_close_binding: EditorCloseBinding::default(),
+                    sandbox_editors: HashMap::new(),
                     track_meters,
                     master_meter,
                     lfo_phases_ui,
@@ -1807,6 +1998,7 @@ impl AudioEngine {
                 device_chain_sig: HashMap::new(),
                 device_chain_dirty: HashSet::new(),
                 pending_device_loads: HashSet::new(),
+                failed_device_loads: HashMap::new(),
                 device_load_tx: Some(device_load_tx),
                 device_load_rx,
                 pending_cmds: VecDeque::new(),
@@ -1818,6 +2010,8 @@ impl AudioEngine {
                 plugin_params: HashMap::new(),
                 device_params: HashMap::new(),
                 editor_host: PluginEditorHost::default(),
+                editor_close_binding: EditorCloseBinding::default(),
+                sandbox_editors: HashMap::new(),
                 track_meters,
                 master_meter,
                 lfo_phases_ui,
@@ -2044,6 +2238,53 @@ impl AudioEngine {
         self.push_metronome_config();
     }
 
+    fn poll_sandbox_instrument_exits(&mut self) -> Vec<(u64, String)> {
+        let mut dead = Vec::new();
+        for (&id, slot) in &mut self.plugin_slots {
+            if let PluginSlot::Sandboxed(client) = slot {
+                if client.child_exited() {
+                    dead.push(id);
+                }
+            }
+        }
+        let mut errors = Vec::new();
+        for track_id in dead {
+            self.drop_plugin_slot(track_id);
+            self.send(AudioCommand::SetVoice {
+                track_id,
+                voice: TrackVoice::Silent,
+            });
+            errors.push((track_id, String::from("sandboxed plugin host exited")));
+        }
+        errors
+    }
+
+    fn poll_sandbox_device_exits(&mut self, project: &Project) -> Vec<(u64, u64, String)> {
+        let mut dead = Vec::new();
+        for (&key, slot) in &mut self.device_slots {
+            if let PluginSlot::Sandboxed(client) = slot {
+                if client.child_exited() {
+                    dead.push(key);
+                }
+            }
+        }
+        let mut errors = Vec::new();
+        for (track_id, device_id) in dead {
+            if let Some(unique_id) = project_device_unique_id(project, track_id, device_id) {
+                self.failed_device_loads
+                    .insert((track_id, device_id), unique_id);
+            }
+            self.drop_device_slot(track_id, device_id);
+            self.device_chain_dirty.insert(track_id);
+            errors.push((
+                track_id,
+                device_id,
+                String::from("sandboxed plugin host exited"),
+            ));
+        }
+        errors
+    }
+
     fn load_plugin_now(
         &mut self,
         track_id: u64,
@@ -2067,12 +2308,28 @@ impl AudioEngine {
             voice: TrackVoice::Silent,
         });
 
+        if entry.needs_sandbox {
+            thread::spawn(move || {
+                let result =
+                    match SandboxClient::spawn(&entry, sample_rate, state.as_deref(), false) {
+                        Ok(client) => Ok(LoadedVoice::Sandboxed(client)),
+                        Err(error) => Err(format!("{name}: {error}")),
+                    };
+                let _ = load_tx.send(VoiceLoadResult {
+                    track_id,
+                    instrument,
+                    result,
+                });
+            });
+            return;
+        }
+
         let format = entry.format;
         // Route the result through load_tx either way, so poll_plugin_loads owns
         // the stale-check and slot bookkeeping regardless of which thread built it.
         let build = move || {
             let result = match load_and_activate(&entry, sample_rate, state.as_deref()) {
-                Ok(plugin) => Ok(plugin),
+                Ok(plugin) => Ok(LoadedVoice::InProcess(plugin)),
                 Err(error) => Err(format!("{name}: {error}")),
             };
             let _ = load_tx.send(VoiceLoadResult {
@@ -2099,14 +2356,17 @@ impl AudioEngine {
     }
 
     fn drop_plugin_slot(&mut self, track_id: u64) {
-        self.editor_host.remove(PluginRef::instrument(track_id));
+        let target = PluginRef::instrument(track_id);
+        self.sandbox_editors.remove(&target);
+        self.editor_host.remove(target);
         self.plugin_slots.remove(&track_id);
         self.plugin_params.remove(&track_id);
     }
 
     fn drop_device_slot(&mut self, track_id: u64, device_id: u64) {
-        self.editor_host
-            .remove(PluginRef::device(track_id, device_id));
+        let target = PluginRef::device(track_id, device_id);
+        self.sandbox_editors.remove(&target);
+        self.editor_host.remove(target);
         self.device_slots.remove(&(track_id, device_id));
         self.device_params.remove(&(track_id, device_id));
     }
@@ -2124,9 +2384,28 @@ impl AudioEngine {
         let sample_rate = self.sample_rate as f64;
         self.pending_device_loads.insert((track_id, device_id));
 
+        if entry.needs_sandbox {
+            thread::spawn(move || {
+                let result = match SandboxClient::spawn(&entry, sample_rate, state.as_deref(), true)
+                {
+                    Ok(client) => Ok(LoadedVoice::Sandboxed(client)),
+                    Err(error) => Err(error),
+                };
+                let _ = load_tx.send(DeviceLoadResult {
+                    track_id,
+                    device_id,
+                    result,
+                });
+            });
+            return;
+        }
+
         let format = entry.format;
         let build = move || {
-            let result = load_and_activate(&entry, sample_rate, state.as_deref());
+            let result = match load_and_activate(&entry, sample_rate, state.as_deref()) {
+                Ok(plugin) => Ok(LoadedVoice::InProcess(plugin)),
+                Err(error) => Err(error),
+            };
             let _ = load_tx.send(DeviceLoadResult {
                 track_id,
                 device_id,
@@ -2165,17 +2444,22 @@ impl AudioEngine {
                         continue;
                     }
                     match result {
-                        Ok(plugin) => {
-                            // Enumerate params once, before sharing with the RT thread.
-                            let params = Arc::new(plugin.parameters());
-                            self.device_slots
-                                .insert((track_id, device_id), Arc::new(Mutex::new(plugin)));
+                        Ok(loaded) => {
+                            let (slot, params) = slot_from_loaded(loaded);
+                            self.failed_device_loads.remove(&(track_id, device_id));
+                            self.device_slots.insert((track_id, device_id), slot);
                             self.device_params.insert((track_id, device_id), params);
                             errors.push((track_id, device_id, String::new()));
                         }
                         Err(error) => {
                             // No slot inserted: the device stays a no-op passthrough
                             // rather than muting the rest of the track's chain.
+                            if let Some(unique_id) =
+                                project_device_unique_id(project, track_id, device_id)
+                            {
+                                self.failed_device_loads
+                                    .insert((track_id, device_id), unique_id);
+                            }
                             errors.push((track_id, device_id, error));
                         }
                     }
@@ -2213,19 +2497,15 @@ impl AudioEngine {
 
                     self.pending_loads.remove(&track_id);
                     match result {
-                        Ok(plugin) => {
-                            // Enumerate params once, before sharing with the RT thread.
-                            let params = Arc::new(plugin.parameters());
-                            let slot = Arc::new(Mutex::new(plugin));
+                        Ok(loaded) => {
+                            let (slot, params) = slot_from_loaded(loaded);
+                            let voice = rt_voice_from_slot(&slot);
                             self.drop_plugin_slot(track_id);
-                            self.plugin_slots.insert(track_id, Arc::clone(&slot));
+                            self.plugin_slots.insert(track_id, slot);
                             self.plugin_params.insert(track_id, params);
                             self.synced_instruments.insert(track_id, instrument);
                             updates.push((track_id, String::new()));
-                            self.send(AudioCommand::SetVoice {
-                                track_id,
-                                voice: TrackVoice::Plugin(slot),
-                            });
+                            self.send(AudioCommand::SetVoice { track_id, voice });
                         }
                         Err(error) => {
                             self.drop_plugin_slot(track_id);
@@ -2265,14 +2545,21 @@ impl AudioEngine {
             .unwrap_or_default()
     }
 
-    fn plugin_slot(
-        &self,
-        track_id: u64,
-        device_id: Option<u64>,
-    ) -> Option<&Arc<Mutex<HostedPlugin>>> {
+    fn plugin_slot(&self, track_id: u64, device_id: Option<u64>) -> Option<&PluginSlot> {
         match device_id {
             None => self.plugin_slots.get(&track_id),
             Some(device_id) => self.device_slots.get(&(track_id, device_id)),
+        }
+    }
+
+    fn plugin_slot_mut(
+        &mut self,
+        track_id: u64,
+        device_id: Option<u64>,
+    ) -> Option<&mut PluginSlot> {
+        match device_id {
+            None => self.plugin_slots.get_mut(&track_id),
+            Some(device_id) => self.device_slots.get_mut(&(track_id, device_id)),
         }
     }
 
@@ -2282,9 +2569,14 @@ impl AudioEngine {
         device_id: Option<u64>,
         param_id: u32,
     ) -> Option<f32> {
-        let slot = self.plugin_slot(track_id, device_id)?;
-        let guard = slot.try_lock().ok()?;
-        guard.get_param_normalized(param_id)
+        match self.plugin_slot(track_id, device_id) {
+            Some(PluginSlot::InProcess(slot)) => {
+                let guard = slot.try_lock().ok()?;
+                guard.get_param_normalized(param_id)
+            }
+            Some(PluginSlot::Sandboxed(_)) => None,
+            None => None,
+        }
     }
 
     pub fn set_plugin_param_normalized(
@@ -2294,13 +2586,18 @@ impl AudioEngine {
         param_id: u32,
         normalized: f32,
     ) -> bool {
-        let Some(slot) = self.plugin_slot(track_id, device_id).cloned() else {
-            return false;
-        };
-        let Ok(mut guard) = slot.try_lock() else {
-            return false;
-        };
-        guard.set_param_normalized(param_id, normalized)
+        match self.plugin_slot_mut(track_id, device_id) {
+            Some(PluginSlot::InProcess(slot)) => {
+                let Ok(mut guard) = slot.try_lock() else {
+                    return false;
+                };
+                guard.set_param_normalized(param_id, normalized)
+            }
+            Some(PluginSlot::Sandboxed(client)) => {
+                client.set_param_normalized(param_id, normalized)
+            }
+            None => false,
+        }
     }
 
     fn param_info_for_target(
@@ -2779,7 +3076,8 @@ impl DawEngine for AudioEngine {
         self.flush_pending_cmds();
         self.drain_retired();
 
-        let mut errors = self.poll_plugin_loads(project);
+        let mut errors = self.poll_sandbox_instrument_exits();
+        errors.extend(self.poll_plugin_loads(project));
         let live_ids: HashSet<u64> = project.tracks.iter().map(|t| t.id).collect();
 
         let stale: Vec<u64> = self
@@ -2881,21 +3179,13 @@ impl DawEngine for AudioEngine {
                     continue;
                 }
             };
-            let Some(slot) = self.plugin_slots.get(&track.id) else {
+            let Some(slot) = self.plugin_slots.get_mut(&track.id) else {
                 // Keep last saved blob while the plugin is still loading / missing.
                 continue;
             };
-            // try_lock, never lock: blocking here holds the mutex the audio
-            // callback needs and starves it for as long as getState takes.
-            // Keep the previous blob on contention rather than stalling audio.
-            let Ok(guard) = slot.try_lock() else {
-                continue;
-            };
-            match guard.save_state_blob(format) {
-                Ok(blob) => track.plugin_state = Some(blob),
-                Err(_) => {
-                    // Leave previous project blob; avoid wiping a good save on a flaky getState.
-                }
+            match capture_slot_state(slot, format) {
+                Some(blob) => track.plugin_state = Some(blob),
+                None => {}
             }
         }
     }
@@ -2905,7 +3195,8 @@ impl DawEngine for AudioEngine {
         project: &Project,
         catalog: &PluginCatalog,
     ) -> Vec<(u64, u64, String)> {
-        let mut errors = self.poll_device_loads(project);
+        let mut errors = self.poll_sandbox_device_exits(project);
+        errors.extend(self.poll_device_loads(project));
         let live_track_ids: HashSet<u64> = project.tracks.iter().map(|t| t.id).collect();
 
         let stale_tracks: Vec<u64> = self
@@ -2928,6 +3219,8 @@ impl DawEngine for AudioEngine {
             }
             self.pending_device_loads
                 .retain(|(tid, _)| *tid != track_id);
+            self.failed_device_loads
+                .retain(|(tid, _), _| *tid != track_id);
             self.send(AudioCommand::RemoveFxChain { track_id });
         }
 
@@ -2945,6 +3238,8 @@ impl DawEngine for AudioEngine {
             }
             self.pending_device_loads
                 .retain(|(tid, did)| *tid != track.id || live_device_ids.contains(did));
+            self.failed_device_loads
+                .retain(|(tid, did), _| *tid != track.id || live_device_ids.contains(did));
 
             for device in &track.devices {
                 if device.unique_id.is_empty() {
@@ -2955,6 +3250,12 @@ impl DawEngine for AudioEngine {
                 if self.device_slots.contains_key(&key) || self.pending_device_loads.contains(&key)
                 {
                     continue;
+                }
+                if let Some(failed_id) = self.failed_device_loads.get(&key) {
+                    if failed_id == &device.unique_id {
+                        continue;
+                    }
+                    self.failed_device_loads.remove(&key);
                 }
                 let Some(entry) = catalog.find(device.format, &device.unique_id).cloned() else {
                     errors.push((
@@ -2986,10 +3287,10 @@ impl DawEngine for AudioEngine {
                 .devices
                 .iter()
                 .filter_map(|device| {
-                    let plugin = self.device_slots.get(&(track.id, device.id))?.clone();
+                    let slot = self.device_slots.get(&(track.id, device.id))?;
                     Some(FxSlot {
                         device_id: device.id,
-                        plugin,
+                        plugin: fx_plugin_from_slot(slot),
                         bypassed: device.bypassed,
                     })
                 })
@@ -3012,19 +3313,13 @@ impl DawEngine for AudioEngine {
         self.flush_pending_cmds();
         for track in &mut project.tracks {
             for device in &mut track.devices {
-                let Some(slot) = self.device_slots.get(&(track.id, device.id)) else {
+                let Some(slot) = self.device_slots.get_mut(&(track.id, device.id)) else {
                     // Keep last saved blob while loading / missing.
                     continue;
                 };
-                // try_lock, never lock - see `capture_plugin_states`.
-                let Ok(guard) = slot.try_lock() else {
-                    continue;
-                };
-                match guard.save_state_blob(device.format) {
-                    Ok(blob) => device.plugin_state = Some(blob),
-                    Err(_) => {
-                        // Leave previous project blob; avoid wiping a good save on a flaky getState.
-                    }
+                match capture_slot_state(slot, device.format) {
+                    Some(blob) => device.plugin_state = Some(blob),
+                    None => {}
                 }
             }
         }
@@ -3032,6 +3327,7 @@ impl DawEngine for AudioEngine {
 
     fn invalidate_instruments(&mut self) {
         self.editor_host.close_all();
+        self.sandbox_editors.clear();
         self.plugin_slots.clear();
         self.plugin_params.clear();
         self.synced_instruments.clear();
@@ -3041,6 +3337,7 @@ impl DawEngine for AudioEngine {
         self.device_chain_sig.clear();
         self.device_chain_dirty.clear();
         self.pending_device_loads.clear();
+        self.failed_device_loads.clear();
         self.synced_automation.clear();
         self.synced_modulators.clear();
         self.synced_macros.clear();
@@ -3066,33 +3363,80 @@ impl DawEngine for AudioEngine {
         host_x11: Option<super::plugins::HostX11>,
         forward_transport: bool,
     ) -> Result<(), String> {
-        let slot = match target.device_id {
-            None => self.plugin_slots.get(&target.track_id).cloned(),
+        let slot_kind = match target.device_id {
+            None => self
+                .plugin_slots
+                .get(&target.track_id)
+                .map(|slot| matches!(slot, PluginSlot::Sandboxed(_))),
             Some(device_id) => self
                 .device_slots
                 .get(&(target.track_id, device_id))
-                .cloned(),
+                .map(|slot| matches!(slot, PluginSlot::Sandboxed(_))),
         };
-        let Some(slot) = slot else {
-            return Err(String::from("Plugin not loaded yet"));
-        };
-        self.editor_host
-            .open(target, slot, title, host_x11, forward_transport)
+        match slot_kind {
+            Some(false) => {
+                let plugin = match target.device_id {
+                    None => match self.plugin_slots.get(&target.track_id) {
+                        Some(PluginSlot::InProcess(plugin)) => Arc::clone(plugin),
+                        _ => return Err(String::from("Plugin not loaded yet")),
+                    },
+                    Some(device_id) => match self.device_slots.get(&(target.track_id, device_id)) {
+                        Some(PluginSlot::InProcess(plugin)) => Arc::clone(plugin),
+                        _ => return Err(String::from("Plugin not loaded yet")),
+                    },
+                };
+                self.editor_host
+                    .open(target, plugin, title, host_x11, forward_transport)
+            }
+            Some(true) => {
+                let close_binding = self.editor_close_binding.clone();
+                let client = match self.plugin_slot_mut(target.track_id, target.device_id) {
+                    Some(PluginSlot::Sandboxed(client)) => client,
+                    _ => return Err(String::from("Plugin not loaded yet")),
+                };
+                client.open_editor(title, host_x11, forward_transport, close_binding)?;
+                self.sandbox_editors.insert(target, title.to_string());
+                Ok(())
+            }
+            None => Err(String::from("Plugin not loaded yet")),
+        }
     }
 
     fn close_plugin_editor(&mut self, target: PluginRef) {
+        if self.sandbox_editors.remove(&target).is_some() {
+            if let Some(PluginSlot::Sandboxed(client)) =
+                self.plugin_slot_mut(target.track_id, target.device_id)
+            {
+                client.close_editor();
+            }
+            return;
+        }
         self.editor_host.close(target);
     }
 
     fn plugin_editor_is_open(&self, target: PluginRef) -> bool {
-        self.editor_host.is_open(target)
+        self.sandbox_editors.contains_key(&target) || self.editor_host.is_open(target)
     }
 
     fn open_plugin_editors(&self) -> Vec<(PluginRef, String)> {
-        self.editor_host.open_editors()
+        let mut editors = self.editor_host.open_editors();
+        editors.extend(
+            self.sandbox_editors
+                .iter()
+                .map(|(target, title)| (*target, title.clone())),
+        );
+        editors
     }
 
     fn set_plugin_editor_transport(&mut self, target: PluginRef, forward: bool) {
+        if self.sandbox_editors.contains_key(&target) {
+            if let Some(PluginSlot::Sandboxed(client)) =
+                self.plugin_slot_mut(target.track_id, target.device_id)
+            {
+                client.set_editor_transport(forward);
+            }
+            return;
+        }
         self.editor_host.set_forward_transport(target, forward);
     }
 
@@ -3100,11 +3444,42 @@ impl DawEngine for AudioEngine {
         &mut self,
         close_binding: super::plugins::EditorCloseBinding,
     ) {
-        self.editor_host.set_close_binding(close_binding);
+        self.editor_close_binding = close_binding.clone();
+        self.editor_host.set_close_binding(close_binding.clone());
+        let targets: Vec<PluginRef> = self.sandbox_editors.keys().copied().collect();
+        for target in targets {
+            if let Some(PluginSlot::Sandboxed(client)) =
+                self.plugin_slot_mut(target.track_id, target.device_id)
+            {
+                client.set_editor_close_binding(close_binding.clone());
+            }
+        }
     }
 
     fn poll_plugin_editors(&mut self) -> super::EditorPoll {
-        self.editor_host.poll()
+        let mut poll = self.editor_host.poll();
+        let sandbox_targets: Vec<PluginRef> = self.sandbox_editors.keys().copied().collect();
+        for target in sandbox_targets {
+            let Some(PluginSlot::Sandboxed(client)) =
+                self.plugin_slot_mut(target.track_id, target.device_id)
+            else {
+                self.sandbox_editors.remove(&target);
+                continue;
+            };
+            match client.poll_editor() {
+                Ok((any_open, toggle_playback)) => {
+                    poll.toggle_playback |= toggle_playback;
+                    if !any_open {
+                        self.sandbox_editors.remove(&target);
+                    }
+                }
+                Err(_) => {
+                    self.sandbox_editors.remove(&target);
+                }
+            }
+        }
+        poll.any_open = self.editor_host.any_open() || !self.sandbox_editors.is_empty();
+        poll
     }
 
     fn plugin_parameters(&self, track_id: u64, device_id: Option<u64>) -> Vec<PluginParamInfo> {

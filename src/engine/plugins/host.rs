@@ -16,13 +16,13 @@ use truce_rack::vst3::Vst3Scanner;
 
 use crate::model::PluginFormat;
 
-use super::catalog::{CatalogEntry, EntryCategory};
+use super::catalog::{is_yabridge_path, CatalogEntry, EntryCategory};
 
 /// Max frames we prepare plugin buffers for (cpal blocks are usually smaller).
 pub const MAX_BLOCK_FRAMES: usize = 8192;
 
 /// Lightweight, host-agnostic parameter metadata exposed to the UI/engine.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct PluginParamInfo {
     pub id: u32,
     pub name: String,
@@ -508,21 +508,29 @@ impl HostedPlugin {
 
 /// Load from catalog metadata and activate at `sample_rate`.
 /// When `state` is set (RKST envelope), restore it after activate.
+///
+/// Refuses yabridge paths before any `dlopen`. Those plugins load only inside
+/// `motif-plugin-host` via [`load_and_activate_allowing_yabridge`].
 pub fn load_and_activate(
     entry: &CatalogEntry,
     sample_rate: f64,
     state: Option<&[u8]>,
 ) -> Result<HostedPlugin, String> {
-    if entry.path.components().any(|c| {
-        c.as_os_str()
-            .to_str()
-            .is_some_and(|s| s.eq_ignore_ascii_case("yabridge"))
-    }) {
+    if is_yabridge_path(&entry.path) {
         return Err(String::from(
             "yabridge Windows VST3 cannot be loaded in-process (Wine bridge abort). Use a native Linux CLAP/VST3.",
         ));
     }
+    load_and_activate_allowing_yabridge(entry, sample_rate, state)
+}
 
+/// Child-process loader. May `dlopen` a yabridge chainloader; Motif must never
+/// call this in-process.
+pub(crate) fn load_and_activate_allowing_yabridge(
+    entry: &CatalogEntry,
+    sample_rate: f64,
+    state: Option<&[u8]>,
+) -> Result<HostedPlugin, String> {
     let category = match entry.category {
         EntryCategory::Instrument => PluginCategory::Instrument,
         EntryCategory::Effect => PluginCategory::Effect,
@@ -663,6 +671,7 @@ fn collect_gui_param_touches_impl(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::PathBuf;
 
     #[test]
     fn collect_gui_touches_prefers_gesture_filters_motif_writes() {
@@ -693,5 +702,29 @@ mod tests {
         let mut seen = HashSet::new();
         collect_gui_param_touches_impl(&out_events, &motif_written, &mut touches, &mut seen);
         assert_eq!(touches, vec![1, 2]);
+    }
+
+    #[test]
+    fn load_and_activate_refuses_yabridge_path_without_dlopen() {
+        let entry = CatalogEntry {
+            name: "Serum".into(),
+            vendor: "Xfer".into(),
+            unique_id: "serum".into(),
+            format: PluginFormat::Vst3,
+            path: PathBuf::from("/home/u/.vst3/yabridge/Serum.vst3"),
+            accepts_midi: true,
+            has_editor: true,
+            category: EntryCategory::Instrument,
+            version: 0,
+            needs_sandbox: true,
+        };
+        let err = match load_and_activate(&entry, 48_000.0, None) {
+            Ok(_) => panic!("expected in-process yabridge load to fail"),
+            Err(error) => error,
+        };
+        assert!(
+            err.to_ascii_lowercase().contains("yabridge"),
+            "expected yabridge refusal, got: {err}"
+        );
     }
 }

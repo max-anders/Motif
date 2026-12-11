@@ -5,11 +5,14 @@
 //!
 //! # Lifecycle
 //!
-//! Each `.vst3` bundle exports `GetPluginFactory` (and on macOS
-//! `bundleEntry` / `bundleExit`). Loading walks:
+//! Each `.vst3` bundle exports `GetPluginFactory` (on Linux also
+//! `ModuleEntry` / `ModuleExit`; on macOS `bundleEntry` / `bundleExit`).
+//! Loading walks:
 //!
 //! 1. `dlopen` the binary inside the bundle.
-//! 2. `bundleEntry()` on macOS (no-op elsewhere).
+//! 2. `ModuleEntry()` on Linux (required by yabridge chainloaders before
+//!    `GetPluginFactory`; optional no-op-missing for native plugins).
+//!    `bundleEntry()` on macOS.
 //! 3. `GetPluginFactory()` → `IPluginFactory`.
 //! 4. `createInstance(cid, IComponent::IID)` → `IComponent`.
 //! 5. `IPluginBase::initialize(host_context)` on the component.
@@ -19,9 +22,17 @@
 //!    initialize it. Otherwise cast the component itself.
 //! 8. Connect the component and controller `IConnectionPoint`s
 //!    (separate-controller case only).
+//! 9. `IEditController::setComponentHandler` so GUI `performEdit`
+//!    reaches `IAudioProcessor::process` via `IParameterChanges`.
 //!
-//! Activate calls `setBusArrangements`, `setupProcessing`,
-//! `setActive(true)`, `setProcessing(true)`. Deactivate reverses.
+//! Activate passes each existing bus's own speaker arrangement into
+//! `setBusArrangements` (an empty main output asks for stereo; inputs
+//! and extra buses are left alone). Advertising a bus the plugin does
+//! not have, or a count taken before that call, makes yabridge
+//! `operator[]` an empty bus vector. `process` reports the bus counts
+//! captured after `setActive`, one `AudioBusBuffers` per bus. Then
+//! `setupProcessing`, `setActive(true)`, `setProcessing(true)`.
+//! Deactivate reverses.
 
 use truce_rack_core::buffer::AudioBuffer;
 use truce_rack_core::bus::BusLayout;
@@ -33,23 +44,27 @@ use truce_rack_core::scanner::PluginScanner;
 use truce_rack_core::transport::TransportInfo;
 use truce_rack_core::wrapper::run_audio_block_with;
 
+use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 use std::ptr;
+use std::sync::{Arc, Mutex};
 
 use vst3::Steinberg::Vst::{
     AudioBusBuffers, AudioBusBuffers__type0, Event, Event_::EventTypes_, Event__type0,
     IAudioProcessor, IAudioProcessorTrait, IComponent, IComponentTrait, IConnectionPoint,
     IConnectionPointTrait, IEditController, IEditControllerTrait, IEventList, IEventListTrait,
-    BusDirections_, IHostApplication, IHostApplicationTrait, IParameterChanges, MediaTypes_,
-    NoteOffEvent, NoteOnEvent, ParameterInfo as Vst3ParameterInfo,
-    ParameterInfo_::ParameterFlags_, PolyPressureEvent, ProcessContext as Vst3ProcessContext,
-    ProcessContext_::StatesAndFlags_, ProcessData, ProcessModes_, ProcessSetup, String128,
-    SymbolicSampleSizes_, ViewType,
+    BusDirections_, IComponentHandler, IComponentHandlerTrait, IHostApplication,
+    IHostApplicationTrait, IParameterChanges, IParameterChangesTrait, IParamValueQueue,
+    IParamValueQueueTrait, MediaTypes_, NoteOffEvent, NoteOnEvent, ParamID, ParamValue,
+    ParameterInfo as Vst3ParameterInfo, ParameterInfo_::ParameterFlags_, PolyPressureEvent,
+    ProcessContext as Vst3ProcessContext, ProcessContext_::StatesAndFlags_, ProcessData,
+    ProcessModes_, ProcessSetup, String128, SymbolicSampleSizes_, ViewType,
 };
 use vst3::Steinberg::{
     FUnknown, IBStream, IBStreamTrait, IPlugView, IPlugViewTrait, IPluginBaseTrait, IPluginFactory,
-    IPluginFactoryTrait, PClassInfo, PClassInfo_, TUID, ViewRect, kInvalidArgument, kNoInterface,
-    kPlatformTypeHWND, kPlatformTypeNSView, kPlatformTypeX11EmbedWindowID, kResultOk, kResultTrue,
+    IPluginFactory2, IPluginFactory2Trait, IPluginFactoryTrait, PClassInfo, PClassInfo2,
+    PClassInfo2_, PClassInfo_, TUID, ViewRect, kInvalidArgument, kNoInterface, kPlatformTypeHWND,
+    kPlatformTypeNSView, kPlatformTypeX11EmbedWindowID, kResultFalse, kResultOk, kResultTrue,
     tresult,
 };
 #[cfg(target_os = "linux")]
@@ -73,9 +88,23 @@ const BUNDLE_ENTRY_SYMBOL: &[u8] = b"bundleEntry\0";
 #[cfg(target_os = "macos")]
 const BUNDLE_EXIT_SYMBOL: &[u8] = b"bundleExit\0";
 
+/// Linux VST3 module init (Steinberg `module_linux.cpp`; yabridge chainloaders).
+#[cfg(target_os = "linux")]
+const MODULE_ENTRY_SYMBOL: &[u8] = b"ModuleEntry\0";
+
+/// Linux VST3 module exit.
+#[cfg(target_os = "linux")]
+const MODULE_EXIT_SYMBOL: &[u8] = b"ModuleExit\0";
+
 /// Stereo speaker arrangement = `kSpeakerL | kSpeakerR`. Defined
 /// here to avoid a `kSpeaker*` import dance.
 const STEREO_ARRANGEMENT: u64 = 0x03;
+
+/// Upper bound on audio buses we will advertise in one `process` call.
+/// Yabridge's channel map is one vector entry per bus; a garbage
+/// `getBusCount` must not allocate without limit. Plugins with more
+/// buses than this still get the first N, which is inside the map.
+const MAX_AUDIO_BUSES: i32 = 32;
 
 /// VST3 scanner.
 #[derive(Debug, Default)]
@@ -166,6 +195,7 @@ fn scan_dir_into(dir: &Path, out: &mut Vec<PluginInfo>) {
 fn scan_bundle_into(bundle: &Path, out: &mut Vec<PluginInfo>) -> Result<()> {
     let module = unsafe { LoadedModule::open(bundle) }?;
     let factory = module.factory()?;
+    let factory2: Option<ComPtr<IPluginFactory2>> = factory.cast();
     let count = unsafe { factory.countClasses() };
     let mut info = empty_pclass_info();
     for idx in 0..count {
@@ -177,19 +207,63 @@ fn scan_bundle_into(bundle: &Path, out: &mut Vec<PluginInfo>) -> Result<()> {
             continue;
         }
         let name = char8_array_to_string(&info.name);
+        let (plugin_category, accepts_midi, vendor) =
+            vst3_scan_role(factory2.as_ref(), idx, &name);
         out.push(PluginInfo {
             name,
-            vendor: String::new(),
+            vendor,
             version: 0,
-            category: PluginCategory::Effect,
+            category: plugin_category,
             path: bundle.to_path_buf(),
             unique_id: tuid_to_hex(&info.cid),
             format: FORMAT,
             has_editor: false,
-            accepts_midi: false,
+            accepts_midi,
         });
     }
     Ok(())
+}
+
+fn vst3_scan_role(
+    factory2: Option<&ComPtr<IPluginFactory2>>,
+    idx: i32,
+    name: &str,
+) -> (PluginCategory, bool, String) {
+    if let Some(f2) = factory2 {
+        let mut info2 = empty_pclass_info2();
+        if unsafe { f2.getClassInfo2(idx, &raw mut info2) } == kResultOk {
+            let sub = char8_array_to_string(&info2.subCategories);
+            let vendor = char8_array_to_string(&info2.vendor);
+            let (category, accepts_midi) = vst3_role_from_subcategories(&sub);
+            return (category, accepts_midi, vendor);
+        }
+    }
+    let (category, accepts_midi) = vst3_role_from_name(name);
+    (category, accepts_midi, String::new())
+}
+
+/// Steinberg `PClassInfo2.subCategories` is pipe-separated (`Instrument|Synth`, `Fx`).
+fn vst3_role_from_subcategories(sub: &str) -> (PluginCategory, bool) {
+    let is_instrument = sub.to_ascii_lowercase().split('|').any(|token| {
+        let t = token.trim();
+        t == "instrument" || t == "synth" || t.starts_with("instrument")
+    });
+    if is_instrument {
+        (PluginCategory::Instrument, true)
+    } else {
+        (PluginCategory::Effect, false)
+    }
+}
+
+fn vst3_role_from_name(name: &str) -> (PluginCategory, bool) {
+    let n = name.to_ascii_lowercase();
+    if n.contains(" fx") || n.ends_with("fx") || n.contains("effect") {
+        return (PluginCategory::Effect, false);
+    }
+    if n.contains("serum") || n.contains("synth") {
+        return (PluginCategory::Instrument, true);
+    }
+    (PluginCategory::Effect, false)
 }
 
 fn empty_pclass_info() -> PClassInfo {
@@ -198,6 +272,20 @@ fn empty_pclass_info() -> PClassInfo {
         cardinality: 0,
         category: [0; PClassInfo_::kCategorySize as usize],
         name: [0; PClassInfo_::kNameSize as usize],
+    }
+}
+
+fn empty_pclass_info2() -> PClassInfo2 {
+    PClassInfo2 {
+        cid: [0; 16],
+        cardinality: 0,
+        category: [0; 32],
+        name: [0; 64],
+        classFlags: 0,
+        subCategories: [0; PClassInfo2_::kSubCategoriesSize as usize],
+        vendor: [0; PClassInfo2_::kVendorSize as usize],
+        version: [0; PClassInfo2_::kVersionSize as usize],
+        sdkVersion: [0; PClassInfo2_::kVersionSize as usize],
     }
 }
 
@@ -405,6 +493,9 @@ fn bundle_binary_path(bundle: &Path) -> PathBuf {
 #[cfg(not(target_os = "macos"))]
 struct LoadedModule {
     library: libloading::Library,
+    /// Linux: `ModuleEntry` succeeded. Native plugins may omit the symbol.
+    #[cfg(target_os = "linux")]
+    entered: bool,
 }
 
 #[cfg(target_os = "macos")]
@@ -422,6 +513,16 @@ impl LoadedModule {
                 path: bundle.to_path_buf(),
                 reason: format!("dlopen: {e}"),
             })?;
+        #[cfg(target_os = "linux")]
+        {
+            // yabridge's GetPluginFactory `assert(bridge)` -- bridge is only
+            // set in ModuleEntry. Calling GetPluginFactory first abort()s the
+            // process (scan helper SIGABRT). Native Linux VST3 often omit the
+            // symbol; treat that as entered=false and still probe the factory.
+            let entered = linux_module_enter(&library, bundle)?;
+            return Ok(Self { library, entered });
+        }
+        #[cfg(not(target_os = "linux"))]
         Ok(Self { library })
     }
 
@@ -439,6 +540,44 @@ impl LoadedModule {
             }
         })?;
         Ok(factory)
+    }
+}
+
+/// Call Steinberg/yabridge `ModuleEntry`. Missing symbol → `Ok(false)`.
+/// Present but false → error so we never call `GetPluginFactory` (yabridge
+/// would `assert(bridge)` and abort).
+#[cfg(target_os = "linux")]
+fn linux_module_enter(library: &libloading::Library, bundle: &Path) -> Result<bool> {
+    let entry = match unsafe {
+        library.get::<unsafe extern "C" fn(*mut std::ffi::c_void) -> bool>(MODULE_ENTRY_SYMBOL)
+    } {
+        Ok(symbol) => symbol,
+        Err(_) => return Ok(false),
+    };
+    let ok = unsafe { entry(ptr::null_mut()) };
+    if !ok {
+        return Err(Error::LoadFailed {
+            path: bundle.to_path_buf(),
+            reason: "ModuleEntry returned false".into(),
+        });
+    }
+    Ok(true)
+}
+
+#[cfg(target_os = "linux")]
+impl Drop for LoadedModule {
+    fn drop(&mut self) {
+        if !self.entered {
+            return;
+        }
+        if let Ok(exit) = unsafe {
+            self.library
+                .get::<unsafe extern "C" fn() -> bool>(MODULE_EXIT_SYMBOL)
+        } {
+            unsafe {
+                let _ = exit();
+            }
+        }
     }
 }
 
@@ -538,6 +677,13 @@ pub struct Vst3Plugin {
 
     param_count: usize,
     processing: bool,
+    /// Audio bus counts captured after `setActive`. Yabridge sizes its
+    /// shared-memory channel map from `getBusCount` at that moment, and
+    /// `process` indexes `input_offsets[bus]` / `output_offsets[bus]` for
+    /// every bus in `ProcessData`. A higher count aborts the helper
+    /// (`stl_vector.h` after "Finished initializing").
+    audio_in_buses: i32,
+    audio_out_buses: i32,
 
     /// Cached `IPlugView` for the plugin's editor. Created on
     /// `open()`, released on `close()` / Drop.
@@ -552,6 +698,11 @@ pub struct Vst3Plugin {
     /// Shared run-loop registry, cloned into the frame object above.
     #[cfg(target_os = "linux")]
     run_loop: Option<std::sync::Arc<std::sync::Mutex<run_loop::RunLoopState>>>,
+
+    /// GUI `performEdit` / host `set_parameter` coalesced for the next `process`.
+    pending_edits: Arc<Mutex<Vec<(u32, f64)>>>,
+    /// Kept alive: the controller stores this pointer from `setComponentHandler`.
+    _component_handler: ComPtr<IComponentHandler>,
 
     /// Holds the dylib mapped for the instance's lifetime. MUST be the last
     /// field: Rust drops fields in declaration order, and every COM pointer
@@ -602,6 +753,128 @@ impl IHostApplicationTrait for HostApplication {
             unsafe { *obj = ptr::null_mut() };
         }
         kNoInterface
+    }
+}
+
+/// Host-side `IComponentHandler`. VST3 editors call `performEdit` here; we
+/// queue the normalized value for `IParameterChanges` on the next `process`.
+/// Without this, knobs move in the GUI while the processor keeps the init
+/// patch (Serum 2 default saw).
+struct HostComponentHandler {
+    pending: Arc<Mutex<Vec<(u32, f64)>>>,
+}
+
+impl Class for HostComponentHandler {
+    type Interfaces = (IComponentHandler,);
+}
+
+impl IComponentHandlerTrait for HostComponentHandler {
+    unsafe fn beginEdit(&self, _id: ParamID) -> tresult {
+        kResultOk
+    }
+
+    unsafe fn performEdit(&self, id: ParamID, value_normalized: ParamValue) -> tresult {
+        if let Ok(mut q) = self.pending.lock() {
+            push_coalesced_edit(&mut q, id, value_normalized);
+        }
+        kResultOk
+    }
+
+    unsafe fn endEdit(&self, _id: ParamID) -> tresult {
+        kResultOk
+    }
+
+    unsafe fn restartComponent(&self, _flags: i32) -> tresult {
+        kResultOk
+    }
+}
+
+fn push_coalesced_edit(out: &mut Vec<(u32, f64)>, id: u32, value: f64) {
+    if let Some(slot) = out.iter_mut().rev().find(|(existing, _)| *existing == id) {
+        slot.1 = value;
+    } else {
+        out.push((id, value));
+    }
+}
+
+struct HostParamQueue {
+    id: ParamID,
+    points: Vec<(i32, ParamValue)>,
+}
+
+impl Class for HostParamQueue {
+    type Interfaces = (IParamValueQueue,);
+}
+
+impl IParamValueQueueTrait for HostParamQueue {
+    unsafe fn getParameterId(&self) -> ParamID {
+        self.id
+    }
+
+    unsafe fn getPointCount(&self) -> i32 {
+        i32::try_from(self.points.len()).unwrap_or(i32::MAX)
+    }
+
+    unsafe fn getPoint(
+        &self,
+        index: i32,
+        sample_offset: *mut i32,
+        value: *mut ParamValue,
+    ) -> tresult {
+        if index < 0 {
+            return kInvalidArgument;
+        }
+        let Some(&(off, val)) = self.points.get(index as usize) else {
+            return kInvalidArgument;
+        };
+        if !sample_offset.is_null() {
+            unsafe { *sample_offset = off };
+        }
+        if !value.is_null() {
+            unsafe { *value = val };
+        }
+        kResultOk
+    }
+
+    unsafe fn addPoint(
+        &self,
+        _sample_offset: i32,
+        _value: ParamValue,
+        _index: *mut i32,
+    ) -> tresult {
+        kResultFalse
+    }
+}
+
+struct HostParameterChanges {
+    queues: RefCell<Vec<ComPtr<IParamValueQueue>>>,
+}
+
+impl Class for HostParameterChanges {
+    type Interfaces = (IParameterChanges,);
+}
+
+impl IParameterChangesTrait for HostParameterChanges {
+    unsafe fn getParameterCount(&self) -> i32 {
+        i32::try_from(self.queues.borrow().len()).unwrap_or(i32::MAX)
+    }
+
+    unsafe fn getParameterData(&self, index: i32) -> *mut IParamValueQueue {
+        if index < 0 {
+            return ptr::null_mut();
+        }
+        self.queues
+            .borrow()
+            .get(index as usize)
+            .map_or(ptr::null_mut(), |q| q.as_ptr())
+    }
+
+    unsafe fn addParameterData(
+        &self,
+        _id: *const ParamID,
+        _index: *mut i32,
+    ) -> *mut IParamValueQueue {
+        ptr::null_mut()
     }
 }
 
@@ -688,6 +961,17 @@ impl Vst3Plugin {
             (ctrl, false)
         };
 
+        let pending_edits = Arc::new(Mutex::new(Vec::new()));
+        let handler_ptr = ComWrapper::new(HostComponentHandler {
+            pending: Arc::clone(&pending_edits),
+        })
+        .to_com_ptr::<IComponentHandler>()
+        .ok_or_else(|| Error::LoadFailed {
+            path: info.path.clone(),
+            reason: "failed to create host IComponentHandler".into(),
+        })?;
+        let _ = unsafe { controller.setComponentHandler(handler_ptr.as_ptr()) };
+
         // Optional: connect the two connection points so the
         // plugin's component and controller can talk to each
         // other (param/audio synchronisation). Best-effort —
@@ -732,17 +1016,127 @@ impl Vst3Plugin {
             controller_cp,
             param_count,
             processing: false,
+            audio_in_buses: 0,
+            audio_out_buses: 0,
             view: None,
             editor_open: false,
             #[cfg(target_os = "linux")]
             frame: None,
             #[cfg(target_os = "linux")]
             run_loop: None,
+            pending_edits,
+            _component_handler: handler_ptr,
         })
     }
 }
 
+const fn hosted_bus_count(reported: i32) -> i32 {
+    if reported < 0 {
+        0
+    } else if reported > MAX_AUDIO_BUSES {
+        MAX_AUDIO_BUSES
+    } else {
+        reported
+    }
+}
+
+/// Arrangement to send for one bus. The main output with no speakers yet
+/// asks for stereo so a synth renders. Every other bus, including an
+/// optional sidechain, keeps the plugin's current arrangement so
+/// `setBusArrangements` does not drop that bus.
+const fn speaker_arrangement_for_activate(bus_index: i32, current: u64, output: bool) -> u64 {
+    if output && bus_index == 0 && current == 0 {
+        STEREO_ARRANGEMENT
+    } else {
+        current
+    }
+}
+
+fn current_speaker_arrangement(processor: &ComPtr<IAudioProcessor>, dir: i32, index: i32) -> u64 {
+    let mut arr = 0u64;
+    let status = unsafe { processor.getBusArrangement(dir, index, &raw mut arr) };
+    if status == kResultOk {
+        arr
+    } else {
+        0
+    }
+}
+
+/// One `AudioBusBuffers` per bus yabridge allocated. Bus 0 carries the
+/// host buffers. Later buses are silent placeholders so `numInputs` /
+/// `numOutputs` match the map without reading past bus 0.
+fn audio_bus_list(count: i32, main: &AudioBusBuffers) -> Vec<AudioBusBuffers> {
+    let n = usize::try_from(count.max(0)).unwrap_or(0);
+    let mut buses = Vec::with_capacity(n);
+    if n == 0 {
+        return buses;
+    }
+    buses.push(*main);
+    let silent = AudioBusBuffers {
+        numChannels: 0,
+        silenceFlags: 0,
+        __field0: AudioBusBuffers__type0 {
+            channelBuffers32: ptr::null_mut(),
+        },
+    };
+    for _ in 1..n {
+        buses.push(silent);
+    }
+    buses
+}
+
 impl Vst3Plugin {
+    /// Offer the plugin its current bus list. Called while the component
+    /// is still inactive, before `setupProcessing` / `setActive`.
+    fn apply_bus_arrangements(&self) {
+        let audio = MediaTypes_::kAudio as i32;
+        let input = BusDirections_::kInput as i32;
+        let output = BusDirections_::kOutput as i32;
+        let n_in = hosted_bus_count(unsafe { self.component.getBusCount(audio, input) });
+        let n_out = hosted_bus_count(unsafe { self.component.getBusCount(audio, output) });
+        let mut inputs: Vec<u64> = (0..n_in)
+            .map(|index| {
+                speaker_arrangement_for_activate(
+                    index,
+                    current_speaker_arrangement(&self.processor, input, index),
+                    false,
+                )
+            })
+            .collect();
+        let mut outputs: Vec<u64> = (0..n_out)
+            .map(|index| {
+                speaker_arrangement_for_activate(
+                    index,
+                    current_speaker_arrangement(&self.processor, output, index),
+                    true,
+                )
+            })
+            .collect();
+        let in_ptr = if n_in > 0 {
+            inputs.as_mut_ptr()
+        } else {
+            ptr::null_mut()
+        };
+        let out_ptr = if n_out > 0 {
+            outputs.as_mut_ptr()
+        } else {
+            ptr::null_mut()
+        };
+        let _ = unsafe { self.processor.setBusArrangements(in_ptr, n_in, out_ptr, n_out) };
+    }
+
+    /// Bus counts yabridge just used to build its channel map. Must run
+    /// after `setActive`, which is when that map is created.
+    fn capture_process_bus_counts(&mut self) {
+        let audio = MediaTypes_::kAudio as i32;
+        let input = BusDirections_::kInput as i32;
+        let output = BusDirections_::kOutput as i32;
+        self.audio_in_buses =
+            hosted_bus_count(unsafe { self.component.getBusCount(audio, input) });
+        self.audio_out_buses =
+            hosted_bus_count(unsafe { self.component.getBusCount(audio, output) });
+    }
+
     /// Activate (`state = true`) or deactivate the main audio input/output bus
     /// (index 0). VST3 buses are inactive until the host activates them; see the
     /// call site in `activate`. Only the main bus is touched because `process`
@@ -820,6 +1214,7 @@ impl Drop for Vst3Plugin {
                 b.disconnect(a.as_com_ref().as_ptr().cast());
             }
         }
+        let _ = unsafe { self.controller.setComponentHandler(ptr::null_mut()) };
         if self.separate_controller {
             unsafe { self.controller.terminate() };
         }
@@ -890,6 +1285,9 @@ impl PluginCore for Vst3Plugin {
                 "IEditController::setParamNormalized failed".into(),
             ));
         }
+        if let Ok(mut q) = self.pending_edits.lock() {
+            push_coalesced_edit(&mut q, info.id, clamped);
+        }
         Ok(())
     }
 
@@ -942,12 +1340,7 @@ impl PluginCore for Vst3Plugin {
         sample_rate: f64,
         max_block_size: usize,
     ) -> Result<()> {
-        let mut input_arr = STEREO_ARRANGEMENT;
-        let mut output_arr = STEREO_ARRANGEMENT;
-        let _ = unsafe {
-            self.processor
-                .setBusArrangements(&raw mut input_arr, 1, &raw mut output_arr, 1)
-        };
+        self.apply_bus_arrangements();
 
         let mut setup = ProcessSetup {
             #[allow(clippy::cast_possible_wrap)]
@@ -972,6 +1365,7 @@ impl PluginCore for Vst3Plugin {
         if unsafe { self.component.setActive(1) } != kResultOk {
             return Err(Error::Other("IComponent::setActive(true) failed".into()));
         }
+        self.capture_process_bus_counts();
         // setProcessing(true) is advisory: the VST3 SDK lets plugins return
         // kNotImplemented (or, like LSP-Plugins, kResultFalse) here without it
         // being an error. Treating a non-OK return as fatal wrongly refused to
@@ -1258,6 +1652,32 @@ impl Plugin<f32> for Vst3Plugin {
         }
         let frames = buffer.num_frames();
 
+        let mut edits = match self.pending_edits.lock() {
+            Ok(mut g) => std::mem::take(&mut *g),
+            Err(_) => Vec::new(),
+        };
+        for event in events {
+            if let truce_rack_core::events::EventBody::ParamValue { param_id, value } = event.body {
+                push_coalesced_edit(&mut edits, param_id, value);
+            }
+        }
+        let mut queue_ptrs = Vec::with_capacity(edits.len());
+        for (id, value) in edits {
+            let queue = ComWrapper::new(HostParamQueue {
+                id,
+                points: vec![(0, value)],
+            });
+            if let Some(ptr) = queue.to_com_ptr::<IParamValueQueue>() {
+                queue_ptrs.push(ptr);
+            }
+        }
+        let input_changes_wrapper = ComWrapper::new(HostParameterChanges {
+            queues: RefCell::new(queue_ptrs),
+        });
+        let input_changes_ptr = input_changes_wrapper
+            .to_com_ptr::<IParameterChanges>()
+            .ok_or_else(|| Error::Other("HostParameterChanges missing IParameterChanges IID".into()))?;
+
         // Build an IEventList for the plugin's inputEvents slot.
         // We translate truce-rack MIDI events to VST3 Event structs.
         let mut translated = EventBuffer::default();
@@ -1278,7 +1698,7 @@ impl Plugin<f32> for Vst3Plugin {
         let main_inputs = buffer.main_inputs();
         let mut input_ptrs: Vec<*mut f32> =
             main_inputs.iter().map(|c| c.as_ptr().cast_mut()).collect();
-        let mut input_bus = AudioBusBuffers {
+        let input_bus = AudioBusBuffers {
             numChannels: i32::try_from(input_ptrs.len()).unwrap_or(0),
             silenceFlags: 0,
             __field0: AudioBusBuffers__type0 {
@@ -1289,13 +1709,15 @@ impl Plugin<f32> for Vst3Plugin {
         let main_outputs = buffer.main_outputs();
         let mut output_ptrs: Vec<*mut f32> =
             main_outputs.iter_mut().map(|c| c.as_mut_ptr()).collect();
-        let mut output_bus = AudioBusBuffers {
+        let output_bus = AudioBusBuffers {
             numChannels: i32::try_from(output_ptrs.len()).unwrap_or(0),
             silenceFlags: 0,
             __field0: AudioBusBuffers__type0 {
                 channelBuffers32: output_ptrs.as_mut_ptr(),
             },
         };
+        let mut input_buses = audio_bus_list(self.audio_in_buses, &input_bus);
+        let mut output_buses = audio_bus_list(self.audio_out_buses, &output_bus);
 
         // Build the transport context up front so its backing
         // struct outlives the process call.
@@ -1309,11 +1731,19 @@ impl Plugin<f32> for Vst3Plugin {
             #[allow(clippy::cast_possible_wrap)]
             symbolicSampleSize: SymbolicSampleSizes_::kSample32 as i32,
             numSamples: i32::try_from(frames).unwrap_or(i32::MAX),
-            numInputs: 1,
-            numOutputs: 1,
-            inputs: &raw mut input_bus,
-            outputs: &raw mut output_bus,
-            inputParameterChanges: ptr::null_mut::<IParameterChanges>(),
+            numInputs: self.audio_in_buses,
+            numOutputs: self.audio_out_buses,
+            inputs: if self.audio_in_buses > 0 {
+                input_buses.as_mut_ptr()
+            } else {
+                ptr::null_mut()
+            },
+            outputs: if self.audio_out_buses > 0 {
+                output_buses.as_mut_ptr()
+            } else {
+                ptr::null_mut()
+            },
+            inputParameterChanges: input_changes_ptr.as_ptr(),
             outputParameterChanges: ptr::null_mut::<IParameterChanges>(),
             inputEvents: input_events_ptr.as_ptr(),
             outputEvents: output_events_ptr.as_ptr(),
@@ -1813,5 +2243,70 @@ mod tests {
             arr[i] = i8::try_from(b).expect("ASCII byte fits in i8");
         }
         assert_eq!(char8_array_to_string(&arr), "Hello");
+    }
+
+    #[test]
+    fn vst3_subcategory_instrument_vs_fx() {
+        let (cat, midi) = vst3_role_from_subcategories("Instrument|Synth");
+        assert_eq!(cat, PluginCategory::Instrument);
+        assert!(midi);
+        let (cat, midi) = vst3_role_from_subcategories("Fx|Filter");
+        assert_eq!(cat, PluginCategory::Effect);
+        assert!(!midi);
+    }
+
+    #[test]
+    fn vst3_name_fallback_serum_vs_fx() {
+        let (cat, midi) = vst3_role_from_name("Serum2");
+        assert_eq!(cat, PluginCategory::Instrument);
+        assert!(midi);
+        let (cat, midi) = vst3_role_from_name("Serum2 FX");
+        assert_eq!(cat, PluginCategory::Effect);
+        assert!(!midi);
+    }
+
+    #[test]
+    fn empty_main_output_asks_for_stereo_other_buses_stay() {
+        assert_eq!(
+            speaker_arrangement_for_activate(0, 0, true),
+            STEREO_ARRANGEMENT
+        );
+        assert_eq!(speaker_arrangement_for_activate(0, 0x03, true), 0x03);
+        assert_eq!(speaker_arrangement_for_activate(1, 0, true), 0);
+        assert_eq!(speaker_arrangement_for_activate(0, 0, false), 0);
+        assert_eq!(speaker_arrangement_for_activate(0, 0x03, false), 0x03);
+    }
+
+    #[test]
+    fn hosted_bus_count_clamps_to_map() {
+        assert_eq!(hosted_bus_count(-1), 0);
+        assert_eq!(hosted_bus_count(0), 0);
+        assert_eq!(hosted_bus_count(2), 2);
+        assert_eq!(hosted_bus_count(100), MAX_AUDIO_BUSES);
+    }
+
+    #[test]
+    fn audio_bus_list_matches_count_and_silences_extras() {
+        let main = AudioBusBuffers {
+            numChannels: 2,
+            silenceFlags: 0,
+            __field0: AudioBusBuffers__type0 {
+                channelBuffers32: ptr::null_mut(),
+            },
+        };
+        assert!(audio_bus_list(0, &main).is_empty());
+        let buses = audio_bus_list(2, &main);
+        assert_eq!(buses.len(), 2);
+        assert_eq!(buses[0].numChannels, 2);
+        assert_eq!(buses[1].numChannels, 0);
+    }
+
+    #[test]
+    fn coalesced_edits_keep_last_value_per_id() {
+        let mut q = Vec::new();
+        push_coalesced_edit(&mut q, 1, 0.2);
+        push_coalesced_edit(&mut q, 2, 0.5);
+        push_coalesced_edit(&mut q, 1, 0.9);
+        assert_eq!(q, vec![(1, 0.9), (2, 0.5)]);
     }
 }

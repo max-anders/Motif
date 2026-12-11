@@ -228,3 +228,27 @@ mod overrun {
         Ok(())
     }
 }
+
+/// Motif's audio thread tightens process-wide `RLIMIT_RTTIME` (soft 100 ms).
+/// `motif-plugin-host` inherits that, and yabridge then shows
+/// "Low RTTIME limit detected" (COPY "100000") once per Wine plugin on Rescan.
+/// Restore the soft cap to the hard cap (rtkit is typically 200 ms). The hard
+/// cap cannot be raised without privileges.
+#[cfg(target_os = "linux")]
+pub(crate) fn restore_rttime_soft_to_hard_limit() {
+    // SAFETY: `getrlimit` fills `limits` before `setrlimit` reads it.
+    unsafe {
+        let mut limits: libc::rlimit = std::mem::zeroed();
+        if libc::getrlimit(libc::RLIMIT_RTTIME, &mut limits) != 0 {
+            return;
+        }
+        if limits.rlim_cur >= limits.rlim_max {
+            return;
+        }
+        limits.rlim_cur = limits.rlim_max;
+        let _ = libc::setrlimit(libc::RLIMIT_RTTIME, &limits);
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
+pub(crate) fn restore_rttime_soft_to_hard_limit() {}

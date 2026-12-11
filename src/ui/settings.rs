@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use egui::Ui;
 
-use crate::engine::PluginCatalog;
+use crate::engine::{is_yabridge_path, PluginCatalog};
 use crate::model::{MAX_UNDO_LIMIT, MIN_UNDO_LIMIT};
 
 use super::app_settings::PluginKeySettings;
@@ -325,7 +325,7 @@ impl SettingsUi {
 
         ui.heading("Plugin Manager");
         ui.label(
-            "Scan native Linux CLAP/VST3 instruments. Plugin editors open via track header menu (need X11 or XWayland). Do not add yabridge paths — scanning them aborts Motif.",
+            "Scan native Linux CLAP/VST3 in-process. yabridge dirs (~/.vst3/yabridge, ~/.clap/yabridge, extra paths) are scanned in motif-plugin-host so a Wine/bridge abort cannot kill Motif. Wine + yabridge must already work (yabridgectl sync). Yabridge instruments load as track instruments via the helper; plugin editors open via the track header (need X11 or XWayland).",
         );
         ui.add_space(6.0);
 
@@ -375,7 +375,9 @@ impl SettingsUi {
 
         ui.add_space(8.0);
         ui.strong("Extra scan paths");
-        ui.label("Optional native plugin directories (not yabridge). Saved with settings.");
+        ui.label(
+            "Optional extra plugin directories. yabridge paths are allowed (scanned out of process). Saved with settings.",
+        );
         ui.horizontal(|ui| {
             ui.add(
                 egui::TextEdit::singleline(&mut self.extra_path_draft)
@@ -391,17 +393,20 @@ impl SettingsUi {
                     self.message = "Enter a directory path before clicking Add path".into();
                 } else {
                     let path = PathBuf::from(&draft);
-                    if path_contains_yabridge(&path) {
-                        self.message = format!(
-                            "Refused: {draft} is a yabridge path (would crash Motif on Rescan)"
-                        );
-                    } else if plugin_extra_paths.iter().any(|p| p == &path) {
+                    if plugin_extra_paths.iter().any(|p| p == &path) {
                         self.message = format!("Already listed: {draft}");
                     } else {
+                        let yabridge = is_yabridge_path(&path);
                         plugin_extra_paths.push(path);
                         self.extra_path_draft.clear();
                         catalog.extra_paths = plugin_extra_paths.clone();
-                        self.message = format!("Added: {draft}");
+                        self.message = if yabridge {
+                            format!(
+                                "Added: {draft} (yabridge; scanned out of process - yabridgectl sync must already work)"
+                            )
+                        } else {
+                            format!("Added: {draft}")
+                        };
                         result = Some(SettingsAction::PluginsChanged);
                     }
                 }
@@ -428,6 +433,9 @@ impl SettingsUi {
             for (index, path) in plugin_extra_paths.iter().enumerate() {
                 ui.horizontal(|ui| {
                     ui.monospace(format!("{}. {}", index + 1, path.display()));
+                    if is_yabridge_path(path) {
+                        ui.weak("(yabridge)");
+                    }
                     if ui.small_button("Remove").clicked() {
                         remove_index = Some(index);
                     }
@@ -442,7 +450,6 @@ impl SettingsUi {
         }
 
         if self.message.starts_with("Added:")
-            || self.message.starts_with("Refused:")
             || self.message.starts_with("Already listed:")
             || self.message.starts_with("Enter a directory")
             || self.message.starts_with("Cleared ")
@@ -786,14 +793,6 @@ impl SettingsUi {
             }
         }
     }
-}
-
-fn path_contains_yabridge(path: &Path) -> bool {
-    path.components().any(|c| {
-        c.as_os_str()
-            .to_str()
-            .is_some_and(|s| s.eq_ignore_ascii_case("yabridge"))
-    })
 }
 
 fn open_folder_in_file_manager(path: &Path) -> Result<(), String> {

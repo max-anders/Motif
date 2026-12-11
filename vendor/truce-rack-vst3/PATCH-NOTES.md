@@ -67,9 +67,72 @@ VST3 plugins load (and therefore drop) successfully.
 
 This is cross-platform (not Linux-gated).
 
+## Fourth patch: Linux `ModuleEntry` before `GetPluginFactory`
+
+Upstream Linux `LoadedModule` `dlopen`s then calls `GetPluginFactory` with no
+`ModuleEntry`. Native Linux VST3 often still expose a factory. Yabridge
+chainloaders set the Wine `bridge` only in `ModuleEntry` and
+`GetPluginFactory` is `assert(bridge)` - Motif's `motif-plugin-host --scan`
+aborted (`vst3-chainloader.cpp:156`) even when `yabridge-host.exe` worked.
+
+- Linux: call `ModuleEntry` after `dlopen`. Missing symbol = native plugin,
+  continue. Symbol present but false = skip the bundle (do not call
+  `GetPluginFactory`). Success = `ModuleExit` on `Drop`.
+- macOS `bundleEntry` / Windows scan path unchanged.
+
+## Fifth patch: VST3 scan category + actual bus counts
+
+Upstream scan always stored `PluginCategory::Effect` and `accepts_midi:
+false`, so Motif listed Serum / Serum 2 under Cached effects. `IPluginFactory2::
+getClassInfo2` subcategories (`Instrument|Synth` vs `Fx`) are the real role;
+name fallback covers factories without class-info-2 (Serum2 vs Serum2 FX).
+
+`activate` always called `setBusArrangements(1 in, 1 out)`. Instruments are
+often 0-in; yabridge then `operator[]`s an empty bus vector and aborts
+(`stl_vector.h` assertion after "Finished initializing"). The first fix
+queried `getBusCount` up front and clamped it to one bus per side. That
+still aborts when the arrangement call itself changes the count (Serum 2).
+See the seventh patch.
+
+This is cross-platform (not Linux-gated).
+
+## Sixth patch: `IComponentHandler` + `IParameterChanges`
+
+Upstream never called `IEditController::setComponentHandler` and passed
+NULL `inputParameterChanges`. VST3 editors (Serum 2) then move knobs only
+on the controller; the processor keeps the init patch (default saw).
+
+- Host `IComponentHandler::performEdit` coalesces `(ParamID, value)` for
+  the next audio block.
+- `process` builds `IParameterChanges` / `IParamValueQueue` from those
+  edits plus Motif `EventBody::ParamValue`.
+- `setComponentHandler(NULL)` on drop.
+
+This is cross-platform (not Linux-gated).
+
+## Seventh patch: bus counts after `setBusArrangements`
+
+Snapshotting `getBusCount` before `setBusArrangements`, then forcing stereo
+on at most one bus per side, still aborts yabridge when the plugin changes
+its bus list inside that call. Serum 2 does this (sidechain / extra outs):
+Wine prints `Finished initializing`, then the Linux chainloader dies in
+`AudioShmBuffer::num_input_channels` / `num_output_channels`
+(`vector<vector<uint32_t>>::operator[]`, `stl_vector.h`).
+
+- Pass every current bus through. An empty main output asks for stereo.
+  Inputs and extra buses keep the plugin's arrangement.
+- After `setActive` (when yabridge builds the shared-memory map), re-read
+  `getBusCount` and store those counts.
+- `process` reports exactly that many buses, with real buffers on bus 0
+  and silent placeholders after it.
+
+This is cross-platform (not Linux-gated).
+
 ## Re-syncing after an upstream bump
 
 If upstream adds real run-loop support, drop this vendored copy and the
 `[patch.crates-io]` entry. Otherwise re-copy the new upstream `src/lib.rs` and
-re-apply the `run_loop` module + the `open`/`close`/`on_idle` hooks and the
-`libc` dependency.
+re-apply the `run_loop` module + the `open`/`close`/`on_idle` hooks, the
+`libc` dependency, host context, `_module` field order, Linux `ModuleEntry`,
+factory2 scan categories, post-arrangement bus-count `setBusArrangements`, and
+`IComponentHandler` / `IParameterChanges`.

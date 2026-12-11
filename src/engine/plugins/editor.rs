@@ -71,6 +71,7 @@ pub struct PluginEditorHost {
 }
 
 #[cfg(not(target_os = "linux"))]
+#[derive(Clone)]
 pub struct EditorCloseBinding;
 
 #[cfg(not(target_os = "linux"))]

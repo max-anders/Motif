@@ -4,6 +4,19 @@ version = "0.1.0"
 edition = "2021"
 description = "Motif: experimental music sketchpad (piano roll + soft piano / CLAP-VST3)"
 repository = "https://github.com/max-anders/Motif"
+default-run = "motif"
+
+[lib]
+name = "motif"
+path = "src/lib.rs"
+
+[[bin]]
+name = "motif"
+path = "src/main.rs"
+
+[[bin]]
+name = "motif-plugin-host"
+path = "src/bin/motif-plugin-host.rs"
 
 # Dev builds keep motif code debuggable (opt-level 1) while optimizing deps
 # so the audio callback stays within the ~5 ms buffer budget.

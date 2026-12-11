@@ -7,10 +7,51 @@ mod editor;
 #[cfg(target_os = "linux")]
 mod editor_window;
 mod host;
+pub(crate) mod sandbox;
 
-pub use catalog::{CatalogEntry, EntryCategory, PluginCatalog, PLUGIN_CACHE_FILE};
+pub use catalog::{
+    is_yabridge_path, motif_plugin_host_path, parse_scan_helper_json,
+    scan_plugin_dirs_unrestricted, CatalogEntry, EntryCategory, PluginCatalog, ScanHelperReport,
+    PLUGIN_CACHE_FILE,
+};
 pub use editor::{EditorCloseBinding, EditorPoll, PluginEditorHost, PluginRef};
 pub use host::{load_and_activate, HostedPlugin, PluginParamInfo};
+pub use sandbox::{run_plugin_slot, SandboxClient, SandboxRtHandle, MOCK_SILENT_UNIQUE_ID};
+
+/// Undo Motif's process-wide 100 ms `RLIMIT_RTTIME` so Wine/yabridge does not
+/// inherit it. Call at helper startup and via `pre_exec` when Motif spawns it.
+pub fn prepare_plugin_host_process() {
+    super::rt_priority::restore_rttime_soft_to_hard_limit();
+    silence_wine_fixme_logs();
+}
+
+/// Wine `fixme:d3d_shader` / `fixme:d2d` floods the Motif terminal for every
+/// Serum 2 redraw. Default `WINEDEBUG=fixme-all` on the helper (and its Wine
+/// children) unless the user already set `WINEDEBUG`.
+fn silence_wine_fixme_logs() {
+    if std::env::var_os("WINEDEBUG").is_none() {
+        std::env::set_var("WINEDEBUG", "fixme-all");
+    }
+}
+
+/// Apply [`prepare_plugin_host_process`] in the child after fork, before exec.
+pub(crate) fn configure_plugin_host_command(cmd: &mut std::process::Command) {
+    if std::env::var_os("WINEDEBUG").is_none() {
+        cmd.env("WINEDEBUG", "fixme-all");
+    }
+    #[cfg(target_os = "linux")]
+    {
+        use std::os::unix::process::CommandExt;
+        unsafe {
+            cmd.pre_exec(|| {
+                super::rt_priority::restore_rttime_soft_to_hard_limit();
+                Ok(())
+            });
+        }
+    }
+    #[cfg(not(target_os = "linux"))]
+    let _ = cmd;
+}
 
 /// Packed semver used by truce-rack / CLAP scan: `(major << 16) | (minor << 8) | patch`.
 pub const fn packed_semver(major: u32, minor: u32, patch: u32) -> u32 {

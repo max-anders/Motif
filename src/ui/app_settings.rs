@@ -45,10 +45,25 @@ struct SettingsFile {
     /// Bottom mixer panel height as a fraction of the editor area (0..1).
     #[serde(default = "default_mixer_panel_fraction")]
     mixer_panel_fraction: f32,
+    /// Pinned playlist pattern-band height in px. Matches `DEFAULT_PATTERN_BAND_HEIGHT`.
+    #[serde(default = "default_pattern_band_height")]
+    pattern_band_height: f32,
 }
 
 fn default_mixer_panel_fraction() -> f32 {
     MIXER_PANEL_DEFAULT_FRACTION
+}
+
+fn default_pattern_band_height() -> f32 {
+    200.0
+}
+
+fn sanitize_pattern_band_height(height: f32) -> f32 {
+    if !height.is_finite() || height <= 0.0 {
+        default_pattern_band_height()
+    } else {
+        height.clamp(26.0, 2000.0)
+    }
 }
 
 fn default_active_theme() -> String {
@@ -145,6 +160,8 @@ pub struct AppSettings {
     pub recent_samples: Vec<PathBuf>,
     /// Bottom mixer panel height fraction (editor area below transport).
     pub mixer_panel_fraction: f32,
+    /// Playlist pattern-band height in px (splitter). Not stored in `.motif`.
+    pub pattern_band_height: f32,
 }
 
 /// Cap for recently imported sample paths (add browser Samples tab).
@@ -169,6 +186,7 @@ impl Default for AppSettings {
             recent_projects: Vec::new(),
             recent_samples: Vec::new(),
             mixer_panel_fraction: MIXER_PANEL_DEFAULT_FRACTION,
+            pattern_band_height: default_pattern_band_height(),
         }
     }
 }
@@ -216,6 +234,7 @@ impl AppSettings {
             recent_projects: file.recent_projects,
             recent_samples: file.recent_samples,
             mixer_panel_fraction: clamp_mixer_panel_fraction(file.mixer_panel_fraction),
+            pattern_band_height: sanitize_pattern_band_height(file.pattern_band_height),
         })
     }
 
@@ -317,6 +336,7 @@ impl AppSettings {
             recent_projects: self.recent_projects.clone(),
             recent_samples: self.recent_samples.clone(),
             mixer_panel_fraction: clamp_mixer_panel_fraction(self.mixer_panel_fraction),
+            pattern_band_height: sanitize_pattern_band_height(self.pattern_band_height),
         };
         let json = serde_json::to_string_pretty(&file).map_err(|error| error.to_string())?;
         fs::write(path, json).map_err(|error| error.to_string())
@@ -359,6 +379,7 @@ mod tests {
                 recent_projects: Vec::new(),
                 recent_samples: Vec::new(),
                 mixer_panel_fraction: MIXER_PANEL_DEFAULT_FRACTION,
+                pattern_band_height: default_pattern_band_height(),
             };
             serde_json::to_string(&file).unwrap()
         };
@@ -409,12 +430,19 @@ mod tests {
                 recent_projects: Vec::new(),
                 recent_samples: Vec::new(),
                 mixer_panel_fraction: MIXER_PANEL_DEFAULT_FRACTION,
+                pattern_band_height: default_pattern_band_height(),
             };
             serde_json::to_string(&file).unwrap()
         };
         let loaded = AppSettings::from_json(&json).unwrap();
         assert_eq!(loaded.last_tweaked_for("uid.b")[0].param_id, 7);
         assert_eq!(loaded.last_tweaked_for("uid.b")[0].name, "Drive");
+    }
+
+    #[test]
+    fn pattern_band_height_defaults_when_missing() {
+        let loaded = AppSettings::from_json("{}").unwrap();
+        assert!((loaded.pattern_band_height - default_pattern_band_height()).abs() < f32::EPSILON);
     }
 
     #[test]

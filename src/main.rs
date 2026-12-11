@@ -1,11 +1,6 @@
-mod app;
-mod engine;
-mod model;
-mod ui;
-
 fn main() -> eframe::Result<()> {
     #[cfg(target_os = "linux")]
-    engine::plugins::init_xlib_threads();
+    motif::engine::plugins::init_xlib_threads();
 
     // LSP plugins (lsp-ws-lib) render their editor on a dedicated OpenGL/GLX
     // thread. On editor close the CLAP `gui.destroy` we call on the UI thread
@@ -84,6 +79,6 @@ fn main() -> eframe::Result<()> {
     eframe::run_native(
         "Motif",
         native_options,
-        Box::new(|cc| Ok(Box::new(app::DawApp::new(cc)))),
+        Box::new(|cc| Ok(Box::new(motif::app::DawApp::new(cc)))),
     )
 }

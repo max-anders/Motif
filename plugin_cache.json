@@ -1,66 +1,78 @@
 {
-  "scanned_at_unix": 1790632257,
+  "scanned_at_unix": 1790650055,
   "extra_paths": [],
   "entries": [
     {
       "name": "A/B Tester x2 Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020616270326d2020206162326d",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "A/B Tester x2 Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020616270327320202061623273",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "A/B Tester x4 Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020616270346d2020206162346d",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "A/B Tester x4 Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020616270347320202061623473",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "A/B Tester x8 Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020616270386d2020206162386d",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "A/B Tester x8 Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020616270387320202061623873",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Artistic Delay Mono",
@@ -70,17 +82,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65572,
+      "needs_sandbox": false
     },
     {
       "name": "Artistic Delay Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206b7631366d20202076786c6c",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Artistic Delay Stereo",
@@ -90,57 +106,69 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65572,
+      "needs_sandbox": false
     },
     {
       "name": "Artistic Delay Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206b763136732020206b626272",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Autogain Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206167316d202020206167316d",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Autogain Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020616731732020202061673173",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Beat Breather Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206262316d202020206262316d",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Beat Breather Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020626231732020202062623173",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Chorus Mono",
@@ -150,17 +178,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65553,
+      "needs_sandbox": false
     },
     {
       "name": "Chorus Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206368316d202020206368316d",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Chorus Stereo",
@@ -170,17 +202,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65553,
+      "needs_sandbox": false
     },
     {
       "name": "Chorus Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020636831732020202063683173",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Clipper Mono",
@@ -190,17 +226,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65555,
+      "needs_sandbox": false
     },
     {
       "name": "Clipper Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020636c316d20202020636c316d",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Clipper Stereo",
@@ -210,17 +250,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65555,
+      "needs_sandbox": false
     },
     {
       "name": "Clipper Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020636c317320202020636c3173",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Compressor LeftRight",
@@ -230,17 +274,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65576,
+      "needs_sandbox": false
     },
     {
       "name": "Compressor LeftRight",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206b316c7220202020336e616d",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Compressor MidSide",
@@ -250,17 +298,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65576,
+      "needs_sandbox": false
     },
     {
       "name": "Compressor MidSide",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206b316d73202020206a6a6566",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Compressor Mono",
@@ -270,17 +322,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65576,
+      "needs_sandbox": false
     },
     {
       "name": "Compressor Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206b316d202020202062677379",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Compressor Stereo",
@@ -290,57 +346,69 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65576,
+      "needs_sandbox": false
     },
     {
       "name": "Compressor Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206b31732020202020756e7363",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Crossover LeftRight x8",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206677386c7220202077766272",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Crossover MidSide x8",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206677386d73202020766c7176",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Crossover Mono x8",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206677386d20202020726d6e76",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Crossover Stereo x8",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702066773873202020206f6f7162",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Deesser Mono",
@@ -350,17 +418,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65537,
+      "needs_sandbox": false
     },
     {
       "name": "Deesser Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206473316d202020206473316d",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Deesser Stereo",
@@ -370,17 +442,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65537,
+      "needs_sandbox": false
     },
     {
       "name": "Deesser Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020647331732020202064733173",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Delay Compensator Mono",
@@ -390,17 +466,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65575,
+      "needs_sandbox": false
     },
     {
       "name": "Delay Compensator Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370207661316d202020206a617638",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Delay Compensator Stereo",
@@ -410,17 +490,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65575,
+      "needs_sandbox": false
     },
     {
       "name": "Delay Compensator Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020766131732020202071707772",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Delay Compensator x2 Stereo",
@@ -430,17 +514,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65575,
+      "needs_sandbox": false
     },
     {
       "name": "Delay Compensator x2 Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020766132732020202066776433",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Dynamics Processor LeftRight",
@@ -450,17 +538,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65575,
+      "needs_sandbox": false
     },
     {
       "name": "Dynamics Processor LeftRight",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206470316c72202020686c3967",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Dynamics Processor MidSide",
@@ -470,17 +562,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65575,
+      "needs_sandbox": false
     },
     {
       "name": "Dynamics Processor MidSide",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206470316d7320202075767267",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Dynamics Processor Mono",
@@ -490,17 +586,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65575,
+      "needs_sandbox": false
     },
     {
       "name": "Dynamics Processor Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206470316d202020206c71706d",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Dynamics Processor Stereo",
@@ -510,17 +610,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65575,
+      "needs_sandbox": false
     },
     {
       "name": "Dynamics Processor Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020647031732020202061617439",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Expander LeftRight",
@@ -530,17 +634,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65575,
+      "needs_sandbox": false
     },
     {
       "name": "Expander LeftRight",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702065316c72202020207a767366",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Expander MidSide",
@@ -550,17 +658,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65575,
+      "needs_sandbox": false
     },
     {
       "name": "Expander MidSide",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702065316d73202020206562686b",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Expander Mono",
@@ -570,17 +682,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65575,
+      "needs_sandbox": false
     },
     {
       "name": "Expander Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702065316d202020202074646471",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Expander Stereo",
@@ -590,17 +706,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65575,
+      "needs_sandbox": false
     },
     {
       "name": "Expander Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020653173202020202061753066",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Filter Mono",
@@ -610,17 +730,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65560,
+      "needs_sandbox": false
     },
     {
       "name": "Filter Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020666c746d20202020666c746d",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Filter Stereo",
@@ -630,17 +754,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65560,
+      "needs_sandbox": false
     },
     {
       "name": "Filter Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020666c747320202020666c7473",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Flanger Mono",
@@ -650,17 +778,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65560,
+      "needs_sandbox": false
     },
     {
       "name": "Flanger Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702066316d20202020206c66316d",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Flanger Stereo",
@@ -670,17 +802,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65560,
+      "needs_sandbox": false
     },
     {
       "name": "Flanger Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702066317320202020206c663173",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Gate LeftRight",
@@ -690,17 +826,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65575,
+      "needs_sandbox": false
     },
     {
       "name": "Gate LeftRight",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702067316c722020202069636d77",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Gate MidSide",
@@ -710,17 +850,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65575,
+      "needs_sandbox": false
     },
     {
       "name": "Gate MidSide",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702067316d73202020207a636931",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Gate Mono",
@@ -730,17 +874,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65575,
+      "needs_sandbox": false
     },
     {
       "name": "Gate Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702067316d202020202075723065",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Gate Stereo",
@@ -750,17 +898,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65575,
+      "needs_sandbox": false
     },
     {
       "name": "Gate Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702067317320202020207767346f",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "GOTT Compressor LeftRight",
@@ -770,17 +922,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65560,
+      "needs_sandbox": false
     },
     {
       "name": "GOTT Compressor LeftRight",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206763316c722020206e67636c",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "GOTT Compressor MidSide",
@@ -790,17 +946,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65560,
+      "needs_sandbox": false
     },
     {
       "name": "GOTT Compressor MidSide",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206763316d732020206e67634d",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "GOTT Compressor Mono",
@@ -810,17 +970,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65560,
+      "needs_sandbox": false
     },
     {
       "name": "GOTT Compressor Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206763316d202020206e67636d",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "GOTT Compressor Stereo",
@@ -830,17 +994,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65560,
+      "needs_sandbox": false
     },
     {
       "name": "GOTT Compressor Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702067633173202020206e676373",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Graphic Equalizer x16 LeftRight",
@@ -850,17 +1018,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65575,
+      "needs_sandbox": false
     },
     {
       "name": "Graphic Equalizer x16 LeftRight",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020676531366c7220207a656669",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Graphic Equalizer x16 MidSide",
@@ -870,17 +1042,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65575,
+      "needs_sandbox": false
     },
     {
       "name": "Graphic Equalizer x16 MidSide",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020676531366d732020776f7973",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Graphic Equalizer x16 Mono",
@@ -890,17 +1066,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65575,
+      "needs_sandbox": false
     },
     {
       "name": "Graphic Equalizer x16 Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020676531366d2020207276776b",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Graphic Equalizer x16 Stereo",
@@ -910,17 +1090,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65575,
+      "needs_sandbox": false
     },
     {
       "name": "Graphic Equalizer x16 Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702067653136732020206172676c",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Graphic Equalizer x32 LeftRight",
@@ -930,17 +1114,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65575,
+      "needs_sandbox": false
     },
     {
       "name": "Graphic Equalizer x32 LeftRight",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020676533326c72202030686575",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Graphic Equalizer x32 MidSide",
@@ -950,17 +1138,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65575,
+      "needs_sandbox": false
     },
     {
       "name": "Graphic Equalizer x32 MidSide",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020676533326d7320206b75386a",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Graphic Equalizer x32 Mono",
@@ -970,17 +1162,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65575,
+      "needs_sandbox": false
     },
     {
       "name": "Graphic Equalizer x32 Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020676533326d202020766e6361",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Graphic Equalizer x32 Stereo",
@@ -990,17 +1186,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65575,
+      "needs_sandbox": false
     },
     {
       "name": "Graphic Equalizer x32 Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702067653332732020206e767364",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Impulse Responses Mono",
@@ -1010,17 +1210,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65575,
+      "needs_sandbox": false
     },
     {
       "name": "Impulse Responses Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206961316d2020202077767774",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Impulse Responses Stereo",
@@ -1030,17 +1234,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65575,
+      "needs_sandbox": false
     },
     {
       "name": "Impulse Responses Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206961317320202020316b687a",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Impulse Reverb Mono",
@@ -1050,17 +1258,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65572,
+      "needs_sandbox": false
     },
     {
       "name": "Impulse Reverb Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020696e68316d20202066676771",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Impulse Reverb Stereo",
@@ -1070,27 +1282,33 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65572,
+      "needs_sandbox": false
     },
     {
       "name": "Impulse Reverb Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020696e6831732020206f397a6a",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Latency Meter",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206c6d316d2020202061626565",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Limiter Mono",
@@ -1100,17 +1318,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65573,
+      "needs_sandbox": false
     },
     {
       "name": "Limiter Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702062316d20202020206a7a357a",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Limiter Stereo",
@@ -1120,37 +1342,45 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65573,
+      "needs_sandbox": false
     },
     {
       "name": "Limiter Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020623173202020202072667563",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Loudness Compensator Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206c6b316d20202020656e6f39",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Loudness Compensator Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206c6b31732020202077766130",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Matcher Mono",
@@ -1160,17 +1390,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65542,
+      "needs_sandbox": false
     },
     {
       "name": "Matcher Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206d71316d202020204d51314d",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Matcher Stereo",
@@ -1180,17 +1414,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65542,
+      "needs_sandbox": false
     },
     {
       "name": "Matcher Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206d713173202020204d513153",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Mixer x16 Mono",
@@ -1200,17 +1438,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65563,
+      "needs_sandbox": false
     },
     {
       "name": "Mixer x16 Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206d31366d202020206d31366d",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Mixer x16 Stereo",
@@ -1220,17 +1462,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65563,
+      "needs_sandbox": false
     },
     {
       "name": "Mixer x16 Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206d313673202020206d313673",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Mixer x4 Mono",
@@ -1240,17 +1486,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65563,
+      "needs_sandbox": false
     },
     {
       "name": "Mixer x4 Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206d346d20202020206d30346d",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Mixer x4 Stereo",
@@ -1260,17 +1510,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65563,
+      "needs_sandbox": false
     },
     {
       "name": "Mixer x4 Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206d347320202020206d303473",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Mixer x8 Mono",
@@ -1280,17 +1534,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65563,
+      "needs_sandbox": false
     },
     {
       "name": "Mixer x8 Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206d386d20202020206d30386d",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Mixer x8 Stereo",
@@ -1300,17 +1558,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65563,
+      "needs_sandbox": false
     },
     {
       "name": "Mixer x8 Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206d387320202020206d303873",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Multi-Sampler x12 DirectOut",
@@ -1320,17 +1582,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "instrument"
+      "category": "instrument",
+      "version": 65575,
+      "needs_sandbox": false
     },
     {
       "name": "Multi-Sampler x12 DirectOut",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020737a313264202020377a6b6a",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
-      "accepts_midi": false,
+      "accepts_midi": true,
       "has_editor": false,
-      "category": "effect"
+      "category": "instrument",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Multi-Sampler x12 Stereo",
@@ -1340,17 +1606,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "instrument"
+      "category": "instrument",
+      "version": 65575,
+      "needs_sandbox": false
     },
     {
       "name": "Multi-Sampler x12 Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020737a313220202020636c7273",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
-      "accepts_midi": false,
+      "accepts_midi": true,
       "has_editor": false,
-      "category": "effect"
+      "category": "instrument",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Multi-Sampler x24 DirectOut",
@@ -1360,17 +1630,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "instrument"
+      "category": "instrument",
+      "version": 65575,
+      "needs_sandbox": false
     },
     {
       "name": "Multi-Sampler x24 DirectOut",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020737a32346420202076696d6a",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
-      "accepts_midi": false,
+      "accepts_midi": true,
       "has_editor": false,
-      "category": "effect"
+      "category": "instrument",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Multi-Sampler x24 Stereo",
@@ -1380,17 +1654,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "instrument"
+      "category": "instrument",
+      "version": 65575,
+      "needs_sandbox": false
     },
     {
       "name": "Multi-Sampler x24 Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020737a3234202020207669736c",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
-      "accepts_midi": false,
+      "accepts_midi": true,
       "has_editor": false,
-      "category": "effect"
+      "category": "instrument",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Multi-Sampler x48 DirectOut",
@@ -1400,17 +1678,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "instrument"
+      "category": "instrument",
+      "version": 65575,
+      "needs_sandbox": false
     },
     {
       "name": "Multi-Sampler x48 DirectOut",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020737a343864202020626c7969",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
-      "accepts_midi": false,
+      "accepts_midi": true,
       "has_editor": false,
-      "category": "effect"
+      "category": "instrument",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Multi-Sampler x48 Stereo",
@@ -1420,17 +1702,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "instrument"
+      "category": "instrument",
+      "version": 65575,
+      "needs_sandbox": false
     },
     {
       "name": "Multi-Sampler x48 Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020737a343820202020686e6a34",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
-      "accepts_midi": false,
+      "accepts_midi": true,
       "has_editor": false,
-      "category": "effect"
+      "category": "instrument",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Multiband Clipper Mono",
@@ -1440,17 +1726,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65555,
+      "needs_sandbox": false
     },
     {
       "name": "Multiband Clipper Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206d62636c316d2020434c314d",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Multiband Clipper Stereo",
@@ -1460,17 +1750,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65555,
+      "needs_sandbox": false
     },
     {
       "name": "Multiband Clipper Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206d62636c31732020434c3153",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Multiband Compressor LeftRight x8",
@@ -1480,17 +1774,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65573,
+      "needs_sandbox": false
     },
     {
       "name": "Multiband Compressor LeftRight x8",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206d626b386c72202030656766",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Multiband Compressor MidSide x8",
@@ -1500,17 +1798,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65573,
+      "needs_sandbox": false
     },
     {
       "name": "Multiband Compressor MidSide x8",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206d626b386d73202076686369",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Multiband Compressor Mono x8",
@@ -1520,17 +1822,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65573,
+      "needs_sandbox": false
     },
     {
       "name": "Multiband Compressor Mono x8",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206d626b386d20202066646975",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Multiband Compressor Stereo x8",
@@ -1540,17 +1846,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65573,
+      "needs_sandbox": false
     },
     {
       "name": "Multiband Compressor Stereo x8",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206d626b3873202020676a736e",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Multiband Dynamics Processor LeftRight x8",
@@ -1560,17 +1870,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65568,
+      "needs_sandbox": false
     },
     {
       "name": "Multiband Dynamics Processor LeftRight x8",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206d626470386c72206d647032",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Multiband Dynamics Processor MidSide x8",
@@ -1580,17 +1894,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65568,
+      "needs_sandbox": false
     },
     {
       "name": "Multiband Dynamics Processor MidSide x8",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206d626470386d73206d647033",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Multiband Dynamics Processor Mono x8",
@@ -1600,17 +1918,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65568,
+      "needs_sandbox": false
     },
     {
       "name": "Multiband Dynamics Processor Mono x8",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206d626470386d20206d647030",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Multiband Dynamics Processor Stereo x8",
@@ -1620,17 +1942,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65568,
+      "needs_sandbox": false
     },
     {
       "name": "Multiband Dynamics Processor Stereo x8",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206d626470387320206d647031",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Multiband Expander LeftRight x8",
@@ -1640,17 +1966,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65571,
+      "needs_sandbox": false
     },
     {
       "name": "Multiband Expander LeftRight x8",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206d6265386c72202062666d6b",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Multiband Expander MidSide x8",
@@ -1660,17 +1990,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65571,
+      "needs_sandbox": false
     },
     {
       "name": "Multiband Expander MidSide x8",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206d6265386d732020756c7465",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Multiband Expander Mono x8",
@@ -1680,17 +2014,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65571,
+      "needs_sandbox": false
     },
     {
       "name": "Multiband Expander Mono x8",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206d6265386d2020206d79676f",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Multiband Expander Stereo x8",
@@ -1700,17 +2038,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65571,
+      "needs_sandbox": false
     },
     {
       "name": "Multiband Expander Stereo x8",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206d62653873202020686f6274",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Multiband Gate LeftRight x8",
@@ -1720,17 +2062,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65571,
+      "needs_sandbox": false
     },
     {
       "name": "Multiband Gate LeftRight x8",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206d6267386c7220206574616a",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Multiband Gate MidSide x8",
@@ -1740,17 +2086,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65571,
+      "needs_sandbox": false
     },
     {
       "name": "Multiband Gate MidSide x8",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206d6267386d73202078396e72",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Multiband Gate Mono x8",
@@ -1760,17 +2110,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65571,
+      "needs_sandbox": false
     },
     {
       "name": "Multiband Gate Mono x8",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206d6267386d202020626d6868",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Multiband Gate Stereo x8",
@@ -1780,17 +2134,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65571,
+      "needs_sandbox": false
     },
     {
       "name": "Multiband Gate Stereo x8",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206d6267387320202079737531",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Multiband Limiter Mono",
@@ -1800,17 +2158,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65560,
+      "needs_sandbox": false
     },
     {
       "name": "Multiband Limiter Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206d6262316d2020206d626c6d",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Multiband Limiter Stereo",
@@ -1820,37 +2182,45 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65560,
+      "needs_sandbox": false
     },
     {
       "name": "Multiband Limiter Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206d626231732020206d626c73",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Multiband Ring Modulated Sidechain Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206d6272316d62346d7363316d",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Multiband Ring Modulated Sidechain Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206d6252316d62346d73633173",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Noise Generator x1",
@@ -1860,17 +2230,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65566,
+      "needs_sandbox": false
     },
     {
       "name": "Noise Generator x1",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206e673120202020206c6e6730",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Noise Generator x2",
@@ -1880,17 +2254,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65566,
+      "needs_sandbox": false
     },
     {
       "name": "Noise Generator x2",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206e673220202020206c6e6731",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Noise Generator x4",
@@ -1900,17 +2278,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65566,
+      "needs_sandbox": false
     },
     {
       "name": "Noise Generator x4",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206e673420202020206c6e6732",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Oscillator Mono",
@@ -1920,47 +2302,69 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65571,
+      "needs_sandbox": false
     },
     {
       "name": "Oscillator Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206f316d2020202020736e7471",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Oscilloscope x1",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206f3120202020202071626c61",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Oscilloscope x2",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206f3220202020202075627362",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Oscilloscope x4",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206f3420202020202061747669",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
+    },
+    {
+      "name": "OTT",
+      "vendor": "Xfer Records",
+      "unique_id": "565354586654546f7474000000000000",
+      "format": "vst3",
+      "path": "/home/max/.vst3/yabridge/OTT.vst3",
+      "accepts_midi": false,
+      "has_editor": false,
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": true
     },
     {
       "name": "Parametric Equalizer x16 LeftRight",
@@ -1970,17 +2374,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65576,
+      "needs_sandbox": false
     },
     {
       "name": "Parametric Equalizer x16 LeftRight",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020706531366c722020346b6566",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Parametric Equalizer x16 MidSide",
@@ -1990,17 +2398,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65576,
+      "needs_sandbox": false
     },
     {
       "name": "Parametric Equalizer x16 MidSide",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020706531366d7320206f706a73",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Parametric Equalizer x16 Mono",
@@ -2010,17 +2422,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65576,
+      "needs_sandbox": false
     },
     {
       "name": "Parametric Equalizer x16 Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020706531366d20202064683379",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Parametric Equalizer x16 Stereo",
@@ -2030,17 +2446,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65576,
+      "needs_sandbox": false
     },
     {
       "name": "Parametric Equalizer x16 Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020706531367320202061356572",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Parametric Equalizer x32 LeftRight",
@@ -2050,17 +2470,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65576,
+      "needs_sandbox": false
     },
     {
       "name": "Parametric Equalizer x32 LeftRight",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020706533326c722020696c716a",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Parametric Equalizer x32 MidSide",
@@ -2070,17 +2494,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65576,
+      "needs_sandbox": false
     },
     {
       "name": "Parametric Equalizer x32 MidSide",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020706533326d7320206c677a39",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Parametric Equalizer x32 Mono",
@@ -2090,17 +2518,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65576,
+      "needs_sandbox": false
     },
     {
       "name": "Parametric Equalizer x32 Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020706533326d20202069307078",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Parametric Equalizer x32 Stereo",
@@ -2110,17 +2542,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65576,
+      "needs_sandbox": false
     },
     {
       "name": "Parametric Equalizer x32 Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020706533327320202073326e7a",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Parametric Equalizer x8 LeftRight",
@@ -2130,17 +2566,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65576,
+      "needs_sandbox": false
     },
     {
       "name": "Parametric Equalizer x8 LeftRight",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370207065386c72202020346b6538",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Parametric Equalizer x8 MidSide",
@@ -2150,17 +2590,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65576,
+      "needs_sandbox": false
     },
     {
       "name": "Parametric Equalizer x8 MidSide",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370207065386d732020206f706a38",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Parametric Equalizer x8 Mono",
@@ -2170,17 +2614,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65576,
+      "needs_sandbox": false
     },
     {
       "name": "Parametric Equalizer x8 Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370207065386d2020202064683338",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Parametric Equalizer x8 Stereo",
@@ -2190,27 +2638,33 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65576,
+      "needs_sandbox": false
     },
     {
       "name": "Parametric Equalizer x8 Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020706538732020202061356538",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Phase Detector",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702070643120202020206a66667a",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Phaser Mono",
@@ -2220,17 +2674,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65546,
+      "needs_sandbox": false
     },
     {
       "name": "Phaser Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370207068316d202020207068316d",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Phaser Stereo",
@@ -2240,97 +2698,117 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65546,
+      "needs_sandbox": false
     },
     {
       "name": "Phaser Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020706831732020202070683173",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Profiler Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702070316d202020202068777263",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Profiler Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020703173202020202068756277",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Referencer Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370207266316d202020207266316d",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Referencer Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020726631732020202072663173",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Return Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370207230316d202020207230316d",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Return Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020723031732020202072303173",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Ring Modulated Sidechain Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020726d316d2020726d7363316d",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Ring Modulated Sidechain Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020726d31732020726d73633173",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Room Builder Mono",
@@ -2340,17 +2818,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65572,
+      "needs_sandbox": false
     },
     {
       "name": "Room Builder Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370207262316d2020202063716272",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Room Builder Stereo",
@@ -2360,17 +2842,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65572,
+      "needs_sandbox": false
     },
     {
       "name": "Room Builder Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702072623173202020206d707268",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Sampler Mono",
@@ -2380,17 +2866,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "instrument"
+      "category": "instrument",
+      "version": 65575,
+      "needs_sandbox": false
     },
     {
       "name": "Sampler Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206b7a316d2020202063613472",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
-      "accepts_midi": false,
+      "accepts_midi": true,
       "has_editor": false,
-      "category": "effect"
+      "category": "instrument",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Sampler Stereo",
@@ -2400,57 +2890,105 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "instrument"
+      "category": "instrument",
+      "version": 65575,
+      "needs_sandbox": false
     },
     {
       "name": "Sampler Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370206b7a3173202020206b6a7733",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
-      "accepts_midi": false,
+      "accepts_midi": true,
       "has_editor": false,
-      "category": "effect"
+      "category": "instrument",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Send Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370207330316d202020207330316d",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Send Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020733031732020202073303173",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
+    },
+    {
+      "name": "Serum",
+      "vendor": "Xfer Records",
+      "unique_id": "56535458667358736572756d00000000",
+      "format": "vst3",
+      "path": "/home/max/.vst3/yabridge/Serum.vst3",
+      "accepts_midi": true,
+      "has_editor": false,
+      "category": "instrument",
+      "version": 0,
+      "needs_sandbox": true
+    },
+    {
+      "name": "Serum 2",
+      "vendor": "",
+      "unique_id": "56534558667350736572756d20320000",
+      "format": "vst3",
+      "path": "/home/max/.vst3/yabridge/Serum2.vst3",
+      "accepts_midi": true,
+      "has_editor": false,
+      "category": "instrument",
+      "version": 0,
+      "needs_sandbox": true
+    },
+    {
+      "name": "Serum 2 FX",
+      "vendor": "",
+      "unique_id": "56534558667351736572756d20322066",
+      "format": "vst3",
+      "path": "/home/max/.vst3/yabridge/Serum2.vst3",
+      "accepts_midi": false,
+      "has_editor": false,
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": true
     },
     {
       "name": "Sidechain Autogain Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702073636167316d20206167314d",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Autogain Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020736361673173202061673153",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Compressor LeftRight",
@@ -2460,17 +2998,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65576,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Compressor LeftRight",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702073636b316c722020666f7767",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Compressor MidSide",
@@ -2480,17 +3022,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65576,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Compressor MidSide",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702073636b316d732020696f7167",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Compressor Mono",
@@ -2500,17 +3046,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65576,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Compressor Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702073636b316d2020206c796a71",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Compressor Stereo",
@@ -2520,17 +3070,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65576,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Compressor Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702073636b317320202035787a69",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Deesser Mono",
@@ -2540,17 +3094,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65537,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Deesser Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702073636473316d20204453316d",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Deesser Stereo",
@@ -2560,17 +3118,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65537,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Deesser Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020736364733173202044533173",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Dynamics Processor LeftRight",
@@ -2580,17 +3142,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65575,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Dynamics Processor LeftRight",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702073636470316c722073786d69",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Dynamics Processor MidSide",
@@ -2600,17 +3166,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65575,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Dynamics Processor MidSide",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702073636470316d732066636a39",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Dynamics Processor Mono",
@@ -2620,17 +3190,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65575,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Dynamics Processor Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702073636470316d202061706b78",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Dynamics Processor Stereo",
@@ -2640,17 +3214,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65575,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Dynamics Processor Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020736364703173202066716e65",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Expander LeftRight",
@@ -2660,17 +3238,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65575,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Expander LeftRight",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020736365316c722020706e7677",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Expander MidSide",
@@ -2680,17 +3262,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65575,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Expander MidSide",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020736365316d7320207a633064",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Expander Mono",
@@ -2700,17 +3286,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65575,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Expander Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020736365316d2020207574756c",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Expander Stereo",
@@ -2720,17 +3310,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65575,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Expander Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702073636531732020206c777176",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Gate LeftRight",
@@ -2740,17 +3334,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65575,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Gate LeftRight",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020736367316c722020666d786f",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Gate MidSide",
@@ -2760,17 +3358,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65575,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Gate MidSide",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020736367316d7320206c366c63",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Gate Mono",
@@ -2780,17 +3382,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65575,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Gate Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020736367316d2020206e6e7a32",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Gate Stereo",
@@ -2800,17 +3406,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65575,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Gate Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370207363673173202020666f7367",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain GOTT Compressor LeftRight",
@@ -2820,17 +3430,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65560,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain GOTT Compressor LeftRight",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702073636763316c72207367636c",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain GOTT Compressor MidSide",
@@ -2840,17 +3454,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65560,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain GOTT Compressor MidSide",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702073636763316d73207367634d",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain GOTT Compressor Mono",
@@ -2860,17 +3478,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65560,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain GOTT Compressor Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702073636763316d20207367636d",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain GOTT Compressor Stereo",
@@ -2880,17 +3502,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65560,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain GOTT Compressor Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020736367633173202073676373",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Limiter Mono",
@@ -2900,17 +3526,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65573,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Limiter Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020736362316d2020206b797a75",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Limiter Stereo",
@@ -2920,17 +3550,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65573,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Limiter Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702073636231732020207a776637",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Matcher Mono",
@@ -2940,17 +3574,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65542,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Matcher Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702073636d71316d20204d51734d",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Matcher Stereo",
@@ -2960,17 +3598,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65542,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Matcher Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702073636d71317320204d517353",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Multiband Compressor LeftRight x8",
@@ -2980,17 +3622,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65573,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Multiband Compressor LeftRight x8",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702073636d626b386c726b767865",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Multiband Compressor MidSide x8",
@@ -3000,17 +3646,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65573,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Multiband Compressor MidSide x8",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702073636d626b386d73686a6470",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Multiband Compressor Mono x8",
@@ -3020,17 +3670,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65573,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Multiband Compressor Mono x8",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702073636d626b386d207676306d",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Multiband Compressor Stereo x8",
@@ -3040,17 +3694,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65573,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Multiband Compressor Stereo x8",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702073636d626b3873207a71726e",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Multiband Dynamics Processor LeftRight x8",
@@ -3060,17 +3718,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65568,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Multiband Dynamics Processor LeftRight x8",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702073636d626470386c6d647036",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Multiband Dynamics Processor MidSide x8",
@@ -3080,17 +3742,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65568,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Multiband Dynamics Processor MidSide x8",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702073636d626470386d6d647037",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Multiband Dynamics Processor Mono x8",
@@ -3100,17 +3766,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65568,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Multiband Dynamics Processor Mono x8",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702073636d626470386d6d647034",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Multiband Dynamics Processor Stereo x8",
@@ -3120,17 +3790,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65568,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Multiband Dynamics Processor Stereo x8",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702073636d62647038736d647035",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Multiband Expander LeftRight x8",
@@ -3140,17 +3814,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65571,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Multiband Expander LeftRight x8",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702073636d6265386c726b786476",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Multiband Expander MidSide x8",
@@ -3160,17 +3838,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65571,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Multiband Expander MidSide x8",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702073636d6265386d73776b6765",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Multiband Expander Mono x8",
@@ -3180,17 +3862,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65571,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Multiband Expander Mono x8",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702073636d6265386d20737a6b66",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Multiband Expander Stereo x8",
@@ -3200,17 +3886,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65571,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Multiband Expander Stereo x8",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702073636d626538732066307172",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Multiband Gate LeftRight x8",
@@ -3220,17 +3910,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65571,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Multiband Gate LeftRight x8",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702073636d6267386c726668666b",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Multiband Gate MidSide x8",
@@ -3240,17 +3934,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65571,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Multiband Gate MidSide x8",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702073636d6267386d73756b7a73",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Multiband Gate Mono x8",
@@ -3260,17 +3958,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65571,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Multiband Gate Mono x8",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702073636d6267386d206d687a38",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Multiband Gate Stereo x8",
@@ -3280,17 +3982,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65571,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Multiband Gate Stereo x8",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702073636d626738732072766a61",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Multiband Limiter Mono",
@@ -3300,17 +4006,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65560,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Multiband Limiter Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702073636d6262316d206d626c4d",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Multiband Limiter Stereo",
@@ -3320,17 +4030,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65560,
+      "needs_sandbox": false
     },
     {
       "name": "Sidechain Multiband Limiter Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702073636d62623173206d626c53",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Slapback Delay Mono",
@@ -3340,17 +4054,21 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65572,
+      "needs_sandbox": false
     },
     {
       "name": "Slapback Delay Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020736431366d20202067743064",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Slapback Delay Stereo",
@@ -3360,137 +4078,165 @@
       "path": "/usr/lib/clap/lsp-plugins.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 65572,
+      "needs_sandbox": false
     },
     {
       "name": "Slapback Delay Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702073643136732020203078786a",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Spectrum Analyzer x1",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702073613120202020207174657a",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Spectrum Analyzer x12",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370207361313220202020746a336c",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Spectrum Analyzer x16",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702073613136202020206e757a69",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Spectrum Analyzer x2",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020736132202020202061773772",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Spectrum Analyzer x4",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370207361342020202020787a676f",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Spectrum Analyzer x8",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020736138202020202065356862",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Surge Filter Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370207366316d2020202066656c69",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Surge Filter Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "64737020736631732020202063726a66",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Trigger MIDI Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702074736d316d2020207434797a",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Trigger MIDI Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702074736d317320202039637166",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Trigger Mono",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "647370207473316d202020207a676876",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Trigger Stereo",
-      "vendor": "",
+      "vendor": "LSP VST3",
       "unique_id": "6473702074733173202020207a696b61",
       "format": "vst3",
       "path": "/usr/lib/vst3/lsp-plugins.vst3",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "effect"
+      "category": "effect",
+      "version": 0,
+      "needs_sandbox": false
     },
     {
       "name": "Vital",
@@ -3500,17 +4246,21 @@
       "path": "/home/max/.clap/Vital.clap",
       "accepts_midi": false,
       "has_editor": false,
-      "category": "instrument"
+      "category": "instrument",
+      "version": 67072,
+      "needs_sandbox": false
     },
     {
       "name": "Vital",
-      "vendor": "",
+      "vendor": "Vital Audio",
       "unique_id": "56535456697461766974616c00000000",
       "format": "vst3",
       "path": "/home/max/.vst3/Vital.vst3",
-      "accepts_midi": false,
+      "accepts_midi": true,
       "has_editor": false,
-      "category": "effect"
+      "category": "instrument",
+      "version": 0,
+      "needs_sandbox": false
     }
   ]
 }

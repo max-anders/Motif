@@ -21,15 +21,14 @@ use crate::ui::instrument_menu::{
     MENU_LIST_MAX_HEIGHT,
 };
 use crate::ui::note_preview::{draw_note_preview, NotePreviewStyle};
-use crate::ui::pattern_strip::pattern_block_rect;
-use crate::ui::pattern_strip::PatternStripUi;
+use crate::ui::pattern_strip::{pattern_block_rect, PatternStripUi, PATTERN_PRIORITY_ROW_HEIGHT};
 use crate::ui::theme::ThemeColors;
 use crate::ui::timeline::{
-    apply_editor_wheel_controls, arrangement_beat_width_bounds, daw_editor_scroll_area,
-    draw_loop_region, draw_playback_anchor, draw_playhead, draw_ruler, draw_timeline_grid_lines,
-    handle_loop_region_pointer, handle_timeline_playhead_pointer, hit_test_loop_edge,
-    is_timeline_pointer, timeline_x, with_solid_scrollbars, x_to_beat, LoopEdge, TimelineMetrics,
-    DEFAULT_BEAT_WIDTH, RULER_HEIGHT, TIMELINE_GUTTER_WIDTH,
+    apply_editor_wheel_controls, apply_horizontal_wheel_controls, arrangement_beat_width_bounds,
+    daw_editor_scroll_area, draw_loop_region, draw_playback_anchor, draw_playhead, draw_ruler,
+    draw_timeline_grid_lines, handle_loop_region_pointer, handle_timeline_playhead_pointer,
+    hit_test_loop_edge, is_timeline_pointer, timeline_x, with_solid_scrollbars, x_to_beat,
+    LoopEdge, TimelineMetrics, DEFAULT_BEAT_WIDTH, RULER_HEIGHT, TIMELINE_GUTTER_WIDTH,
 };
 use crate::ui::track_rename::{PatternLaneRenameUi, TrackRenameUi};
 
@@ -41,6 +40,12 @@ const MAX_LANE_HEIGHT: f32 = 180.0;
 const ADD_TRACK_GAP: f32 = 14.0;
 const ADD_TRACK_BUTTON_SIZE: f32 = 28.0;
 const ADD_TRACK_ROW_HEIGHT: f32 = ADD_TRACK_GAP + ADD_TRACK_BUTTON_SIZE + 8.0;
+/// Grip between the scrolling track list and the pinned pattern band.
+const PATTERN_SPLITTER_HEIGHT: f32 = 6.0;
+/// Track pane never shrinks below this, so the pattern band cannot eat the playlist.
+const MIN_TRACK_PANE_HEIGHT: f32 = 96.0;
+/// Open tall enough for the priority row, about three lanes, and the horizontal bar.
+const DEFAULT_PATTERN_BAND_HEIGHT: f32 = 200.0;
 const RESIZE_HANDLE_PX: f32 = 10.0;
 const MS_BUTTON_SIZE: f32 = 18.0;
 
@@ -95,6 +100,34 @@ impl ClipDrag {
     pub(crate) fn moving_clip_ids(&self) -> impl Iterator<Item = u64> + '_ {
         self.originals.iter().map(|original| original.clip_id)
     }
+
+    pub(crate) fn mode(&self) -> ClipDragMode {
+        self.mode
+    }
+
+    /// One clip, no Shift-duplicate. The piano-roll clip navigator uses this
+    /// so move/resize share `apply_clip_drag` with the playlist.
+    pub(crate) fn single(
+        clip_id: u64,
+        track_id: u64,
+        mode: ClipDragMode,
+        pointer_start_beats: f32,
+        start_beats: f32,
+        length_beats: f32,
+    ) -> Self {
+        Self {
+            clip_id,
+            track_id,
+            mode,
+            pointer_start_beats,
+            originals: vec![ClipOriginal {
+                clip_id,
+                start_beats,
+                length_beats,
+            }],
+            ignore_ids: Vec::new(),
+        }
+    }
 }
 
 /// `device_id: None` means the track's instrument; `Some(id)` means one of
@@ -129,6 +162,10 @@ pub struct PlaylistUi {
     /// Clip-lane height; Alt+Wheel scales this (piano-roll analog of key zoom).
     lane_height: f32,
     scroll_offset: Vec2,
+    /// Vertical scroll of the pinned pattern band. X is `scroll_offset.x`.
+    pattern_scroll_y: f32,
+    /// Desired pattern-band height in px. Clamped to the playlist each frame.
+    pattern_band_height: f32,
     /// Timeline viewport width from the previous frame (excludes track headers + scrollbar).
     timeline_view_w: f32,
     /// Set when user clicks a clip without dragging (consumed by app).
@@ -172,6 +209,8 @@ impl Default for PlaylistUi {
             beat_width: DEFAULT_BEAT_WIDTH,
             lane_height: LANE_HEIGHT,
             scroll_offset: Vec2::ZERO,
+            pattern_scroll_y: 0.0,
+            pattern_band_height: 0.0,
             timeline_view_w: 0.0,
             open_clip_request: None,
             plugin_editor_request: None,
@@ -425,10 +464,9 @@ impl PlaylistUi {
         let full = ui.available_rect_before_wrap();
         ui.painter().rect_filled(full, 0.0, theme.panel_bg);
 
-        // Side-by-side layout (same model as the piano roll): fixed header column +
-        // corner on the left, ruler across the top-right, scrolling timeline in the
-        // rest. Headers/ruler are separate widgets beside the scroll content, not
-        // sticky overlays floating over beats.
+        // Header column + ruler stay fixed. Below the ruler the track list scrolls
+        // on its own, and the pattern lanes sit in a band pinned to the bottom.
+        // Both panes share horizontal scroll, the ruler, and the playhead.
         let corner = Rect::from_min_max(
             full.min,
             Pos2::new(full.left() + TRACK_HEADER_WIDTH, full.top() + RULER_HEIGHT),
@@ -437,12 +475,31 @@ impl PlaylistUi {
             Pos2::new(full.left() + TRACK_HEADER_WIDTH, full.top()),
             Pos2::new(full.right(), full.top() + RULER_HEIGHT),
         );
-        let headers_area = Rect::from_min_max(
+        if self.pattern_band_height <= 0.0 {
+            self.pattern_band_height = settings.pattern_band_height;
+        }
+        let below_ruler_h = (full.bottom() - (full.top() + RULER_HEIGHT)).max(0.0);
+        let band_h = pattern_band_height_for(below_ruler_h, self.pattern_band_height);
+        let split_top =
+            full.top() + RULER_HEIGHT + (below_ruler_h - PATTERN_SPLITTER_HEIGHT - band_h);
+        let track_headers = Rect::from_min_max(
             Pos2::new(full.left(), full.top() + RULER_HEIGHT),
+            Pos2::new(full.left() + TRACK_HEADER_WIDTH, split_top),
+        );
+        let track_timeline = Rect::from_min_max(
+            Pos2::new(full.left() + TRACK_HEADER_WIDTH, full.top() + RULER_HEIGHT),
+            Pos2::new(full.right(), split_top),
+        );
+        let splitter_rect = Rect::from_min_max(
+            Pos2::new(full.left(), split_top),
+            Pos2::new(full.right(), split_top + PATTERN_SPLITTER_HEIGHT),
+        );
+        let pattern_headers = Rect::from_min_max(
+            Pos2::new(full.left(), splitter_rect.bottom()),
             Pos2::new(full.left() + TRACK_HEADER_WIDTH, full.bottom()),
         );
-        let timeline_area = Rect::from_min_max(
-            Pos2::new(full.left() + TRACK_HEADER_WIDTH, full.top() + RULER_HEIGHT),
+        let pattern_timeline = Rect::from_min_max(
+            Pos2::new(full.left() + TRACK_HEADER_WIDTH, splitter_rect.bottom()),
             full.max,
         );
 
@@ -450,23 +507,22 @@ impl PlaylistUi {
         let timeline_view_w = if self.timeline_view_w > 0.0 {
             self.timeline_view_w
         } else {
-            timeline_area.width().max(1.0)
+            track_timeline.width().max(1.0)
         };
         let (min_beat_width, max_beat_width) =
             arrangement_beat_width_bounds(timeline_view_w, total_beats);
         self.beat_width = self.beat_width.clamp(min_beat_width, max_beat_width);
         self.lane_height = self.lane_height.clamp(MIN_LANE_HEIGHT, MAX_LANE_HEIGHT);
-        // Zoom over ruler + timeline (header column is outside beat space).
-        // Vertical content origin is the timeline body: the ruler is a separate
-        // widget, so including it in Y would drift Alt+Wheel lane zoom.
-        let zoom_viewport = Rect::from_min_max(
-            Pos2::new(timeline_area.left(), full.top()),
-            timeline_area.max,
+        // Alt+Wheel lane zoom is the track pane (and the ruler). Ctrl/Cmd+Wheel
+        // over the pattern band zooms time only; pattern lanes stay a fixed height.
+        let track_zoom_hit = Rect::from_min_max(
+            Pos2::new(track_timeline.left(), ruler_area.top()),
+            track_timeline.max,
         );
         apply_editor_wheel_controls(
             ui,
-            zoom_viewport,
-            timeline_area,
+            track_zoom_hit,
+            track_timeline,
             &mut self.beat_width,
             min_beat_width,
             max_beat_width,
@@ -474,6 +530,15 @@ impl PlaylistUi {
             &mut self.scroll_offset,
             MIN_LANE_HEIGHT,
             MAX_LANE_HEIGHT,
+        );
+        apply_horizontal_wheel_controls(
+            ui,
+            pattern_timeline,
+            &mut self.beat_width,
+            &mut self.scroll_offset.x,
+            min_beat_width,
+            max_beat_width,
+            0.0,
         );
 
         let metrics = TimelineMetrics {
@@ -492,63 +557,63 @@ impl PlaylistUi {
         let track_area_height = layout.total_height();
         let pattern_lanes_height =
             PatternStripUi::pattern_lanes_area_height(project.pattern_lanes.len());
-        // Pure timeline scroll content: no header gutter, no ruler strip.
-        let content_height = track_area_height + pattern_lanes_height + ADD_TRACK_ROW_HEIGHT;
         let content_width = total_beats * metrics.beat_width;
-        let canvas_size = Vec2::new(
-            content_width.max(timeline_view_w),
-            content_height.max(timeline_area.height()),
+        let canvas_w = content_width.max(timeline_view_w);
+        nudge_horizontal_scroll(
+            ui,
+            ruler_area.union(track_timeline),
+            &mut self.scroll_offset.x,
+            (canvas_w - timeline_view_w).max(0.0),
         );
 
-        let scroll = self.scroll_offset;
-        let output = with_solid_scrollbars(ui, theme, |ui| {
-            let mut timeline_ui = ui.new_child(
+        let scroll_x = self.scroll_offset.x;
+        let pattern_scroll = Vec2::new(scroll_x, self.pattern_scroll_y);
+        let pattern_output = with_solid_scrollbars(ui, theme, |ui| {
+            let mut pattern_ui = ui.new_child(
                 UiBuilder::new()
-                    .id_salt("playlist_timeline")
-                    .max_rect(timeline_area)
+                    .id_salt("playlist_pattern_timeline")
+                    .max_rect(pattern_timeline)
                     .layout(Layout::top_down(Align::LEFT)),
             );
-            timeline_ui.set_clip_rect(timeline_area);
-            daw_editor_scroll_area("playlist_canvas")
-                .scroll_offset(scroll)
-                .show(&mut timeline_ui, |ui| {
+            pattern_ui.set_clip_rect(pattern_timeline);
+            daw_editor_scroll_area("playlist_patterns")
+                .scroll_offset(pattern_scroll)
+                .show(&mut pattern_ui, |ui| {
+                    let canvas_h = pattern_lanes_height.max(ui.available_height());
+                    let canvas_size = Vec2::new(canvas_w, canvas_h);
                     ui.set_min_size(canvas_size);
                     let (response, painter) =
                         ui.allocate_painter(canvas_size, Sense::click_and_drag());
                     let content = response.rect;
                     painter.rect_filled(content, 0.0, theme.panel_bg);
-                    // Shared timeline helpers add TIMELINE_GUTTER_WIDTH internally;
-                    // shift left so beat 0 lands on content.left().
                     let body = playlist_beat_body(content);
-                    let layout = TrackLayout::from_project(
-                        project,
-                        &self.automation_expanded,
-                        self.lane_height,
-                    );
-                    let track_area_height = layout.total_height();
-                    let pattern_lanes_height =
-                        PatternStripUi::pattern_lanes_area_height(project.pattern_lanes.len());
-
+                    // Pattern geometry is local to this pane (origin 0), not stacked
+                    // under the track list.
+                    let origin = 0.0;
                     let pattern_lane_hit = response.interact_pointer_pos().and_then(|pos| {
                         project
                             .pattern_lanes
                             .iter()
                             .enumerate()
                             .find_map(|(idx, lane)| {
-                                PatternStripUi::contains_y(body, track_area_height, idx, pos.y)
+                                PatternStripUi::contains_y(body, origin, idx, pos.y)
                                     .then_some((idx, lane.id))
                             })
                     });
-                    let on_pattern_strip = pattern_lane_hit.is_some();
-                    let gesture_active = self.active_drag.is_some()
-                        || self.marquee.is_some()
-                        || self.any_pattern_strip_gesture_active();
-
-                    // Empty rect: header column is a separate widget, so timeline
-                    // hit-tests never land on headers. Kept so clip helpers stay shared.
-                    let no_header_overlay = Rect::NOTHING;
-
-                    if on_pattern_strip || self.any_pattern_strip_gesture_active() {
+                    let gesture_active = self.any_pattern_strip_gesture_active();
+                    if !gesture_active
+                        && handle_timeline_playhead_pointer(
+                            &response,
+                            ruler_area.translate(Vec2::new(-TRACK_HEADER_WIDTH, 0.0)),
+                            body,
+                            metrics,
+                            engine,
+                            &mut self.dragging_playhead,
+                            0.0,
+                        )
+                    {
+                        // Playhead owns the pointer.
+                    } else if pattern_lane_hit.is_some() || gesture_active {
                         let pattern_lane_work: Vec<(usize, u64)> = project
                             .pattern_lanes
                             .iter()
@@ -569,8 +634,7 @@ impl PlaylistUi {
                             let Some(strip) = self.pattern_strips.get_mut(&lane_id) else {
                                 continue;
                             };
-                            let strip_rect =
-                                PatternStripUi::strip_rect(body, track_area_height, lane_index);
+                            let strip_rect = PatternStripUi::strip_rect(body, origin, lane_index);
                             strip.handle_pointer(
                                 &response,
                                 body,
@@ -582,11 +646,88 @@ impl PlaylistUi {
                                 &mut self.selected_clip_ids,
                             );
                         }
-                    } else if !gesture_active
+                    }
+
+                    let priority_row = PatternStripUi::priority_row_rect(body, origin);
+                    PatternStripUi::paint_priority_timeline(
+                        &painter,
+                        priority_row,
+                        project.pattern_overrides_playlist,
+                        theme,
+                    );
+                    let mut pattern_link_targets: Vec<(u64, Rect)> = Vec::new();
+                    let pattern_gesture = self.any_pattern_strip_gesture_active();
+                    for (lane_index, lane) in project.pattern_lanes.iter().enumerate() {
+                        let strip_rect = PatternStripUi::strip_rect(body, origin, lane_index);
+                        if let Some(strip) = self.pattern_strips.get(&lane.id) {
+                            strip.paint(
+                                &painter,
+                                strip_rect,
+                                body,
+                                metrics,
+                                total_beats,
+                                project.beats_per_bar,
+                                project,
+                                lane.id,
+                                theme,
+                            );
+                        }
+                        if !pattern_gesture {
+                            for block in &lane.blocks {
+                                let block_rect =
+                                    pattern_block_rect(body, strip_rect, block, metrics);
+                                pattern_link_targets.push((block.id, block_rect));
+                            }
+                        }
+                    }
+                    for (block_id, block_rect) in pattern_link_targets {
+                        show_pattern_block_link_control(
+                            ui, block_rect, block_id, project, history, theme,
+                        );
+                    }
+                    let add_lane_row = PatternStripUi::add_lane_row_rect(
+                        body,
+                        origin,
+                        project.pattern_lanes.len(),
+                    );
+                    let add_lane_timeline = Rect::from_min_max(
+                        Pos2::new(content.left(), add_lane_row.top()),
+                        Pos2::new(content.right(), add_lane_row.bottom()),
+                    );
+                    painter.rect_filled(add_lane_timeline, 0.0, theme.lane_bg.gamma_multiply(0.92));
+                    body
+                })
+        });
+        let pattern_body = pattern_output.inner;
+        self.pattern_scroll_y = pattern_output.state.offset.y;
+
+        // Same x as the pattern pane this frame, so both canvases draw aligned.
+        // Whichever pane the user actually scrolls updates x after both have painted.
+        let track_output = with_solid_scrollbars(ui, theme, |ui| {
+            let mut track_ui = ui.new_child(
+                UiBuilder::new()
+                    .id_salt("playlist_track_timeline")
+                    .max_rect(track_timeline)
+                    .layout(Layout::top_down(Align::LEFT)),
+            );
+            track_ui.set_clip_rect(track_timeline);
+            daw_editor_scroll_area("playlist_tracks")
+                .scroll_offset(Vec2::new(scroll_x, self.scroll_offset.y))
+                .show(&mut track_ui, |ui| {
+                    let canvas_h =
+                        (track_area_height + ADD_TRACK_ROW_HEIGHT).max(ui.available_height());
+                    let canvas_size = Vec2::new(canvas_w, canvas_h);
+                    ui.set_min_size(canvas_size);
+                    let (response, painter) =
+                        ui.allocate_painter(canvas_size, Sense::click_and_drag());
+                    let content = response.rect;
+                    painter.rect_filled(content, 0.0, theme.panel_bg);
+                    let body = playlist_beat_body(content);
+                    let gesture_active = self.active_drag.is_some() || self.marquee.is_some();
+                    let no_header_overlay = Rect::NOTHING;
+                    if !gesture_active
                         && handle_timeline_playhead_pointer(
                             &response,
-                            // Approximate ruler ref for body seeks; real ruler interact
-                            // runs after scroll (side-by-side dual Response).
                             ruler_area.translate(Vec2::new(-TRACK_HEADER_WIDTH, 0.0)),
                             body,
                             metrics,
@@ -595,7 +736,7 @@ impl PlaylistUi {
                             0.0,
                         )
                     {
-                        // Playhead owns the pointer; skip clip picks this frame.
+                        // Playhead owns the pointer.
                     } else if !gesture_active
                         || self.active_drag.is_some()
                         || self.marquee.is_some()
@@ -666,63 +807,10 @@ impl PlaylistUi {
                             ui, clip_rect, clip_id, project, history, engine, theme,
                         );
                     }
-
-                    let priority_row = PatternStripUi::priority_row_rect(body, track_area_height);
-                    PatternStripUi::paint_priority_timeline(
-                        &painter,
-                        priority_row,
-                        project.pattern_overrides_playlist,
-                        theme,
-                    );
-
-                    let mut pattern_link_targets: Vec<(u64, Rect)> = Vec::new();
-                    let pattern_gesture = self.any_pattern_strip_gesture_active();
-                    for (lane_index, lane) in project.pattern_lanes.iter().enumerate() {
-                        let strip_rect =
-                            PatternStripUi::strip_rect(body, track_area_height, lane_index);
-                        if let Some(strip) = self.pattern_strips.get(&lane.id) {
-                            strip.paint(
-                                &painter,
-                                strip_rect,
-                                body,
-                                metrics,
-                                total_beats,
-                                project.beats_per_bar,
-                                project,
-                                lane.id,
-                                theme,
-                            );
-                        }
-                        if !pattern_gesture {
-                            for block in &lane.blocks {
-                                let block_rect =
-                                    pattern_block_rect(body, strip_rect, block, metrics);
-                                pattern_link_targets.push((block.id, block_rect));
-                            }
-                        }
-                    }
-                    for (block_id, block_rect) in pattern_link_targets {
-                        show_pattern_block_link_control(
-                            ui, block_rect, block_id, project, history, theme,
-                        );
-                    }
-
-                    let add_lane_row = PatternStripUi::add_lane_row_rect(
-                        body,
-                        track_area_height,
-                        project.pattern_lanes.len(),
-                    );
-                    let add_lane_timeline = Rect::from_min_max(
-                        Pos2::new(content.left(), add_lane_row.top()),
-                        Pos2::new(content.right(), add_lane_row.bottom()),
-                    );
-                    painter.rect_filled(add_lane_timeline, 0.0, theme.lane_bg.gamma_multiply(0.92));
-
                     if let Some(marquee) = &self.marquee {
                         draw_marquee(&painter, marquee.rect(), theme);
                     }
 
-                    // Automation fold-out timeline curves (headers live in the fixed column).
                     let track_ids: Vec<u64> = project.tracks.iter().map(|t| t.id).collect();
                     for (index, track_id) in track_ids.iter().copied().enumerate() {
                         if !self.automation_expanded.contains(&track_id) {
@@ -775,12 +863,10 @@ impl PlaylistUi {
                         painter.rect_filled(add_body, 0.0, theme.panel_bg.gamma_multiply(0.9));
                     }
 
-                    // Compact "+" centered in the visible timeline, under the last lane.
                     let add_center = Pos2::new(
-                        timeline_area.center().x,
+                        track_timeline.center().x,
                         content.top()
                             + track_area_height
-                            + pattern_lanes_height
                             + ADD_TRACK_GAP
                             + ADD_TRACK_BUTTON_SIZE * 0.5,
                     );
@@ -807,19 +893,57 @@ impl PlaylistUi {
                         .response
                         .on_hover_text("Add track");
                     });
-
-                    (response, content, body, layout, track_area_height)
+                    (response, body)
                 })
         });
+        let (response, body) = track_output.inner;
+        let pattern_x = pattern_output.state.offset.x;
+        let track_x = track_output.state.offset.x;
+        self.scroll_offset.x = if (track_x - scroll_x).abs() >= (pattern_x - scroll_x).abs() {
+            track_x
+        } else {
+            pattern_x
+        };
+        self.scroll_offset.y = track_output.state.offset.y;
+        self.timeline_view_w = track_output.inner_rect.width().max(1.0);
 
-        let (response, _content, body, layout, track_area_height) = output.inner;
-        self.scroll_offset = output.state.offset;
-        self.timeline_view_w = output.inner_rect.width().max(1.0);
+        ui.painter()
+            .rect_filled(splitter_rect, 0.0, theme.gutter_bg);
+        let splitter_response = ui.interact(
+            splitter_rect,
+            ui.id().with("playlist_pattern_splitter"),
+            Sense::drag(),
+        );
+        let splitter_hot = splitter_response.hovered() || splitter_response.dragged();
+        let seam = theme.separator;
+        ui.painter().hline(
+            splitter_rect.x_range(),
+            splitter_rect.center().y,
+            egui::Stroke::new(if splitter_hot { 2.0_f32 } else { 1.0_f32 }, seam),
+        );
+        if splitter_response.dragged() {
+            let displayed = band_h;
+            self.pattern_band_height = pattern_band_height_for(
+                below_ruler_h,
+                displayed - splitter_response.drag_delta().y,
+            );
+            ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeVertical);
+        }
+        if splitter_response.drag_stopped() {
+            settings.pattern_band_height = self.pattern_band_height;
+            settings_dirty = true;
+        }
+        splitter_response
+            .on_hover_cursor(egui::CursorIcon::ResizeVertical)
+            .on_hover_text("Drag to resize pattern lanes");
 
-        // Shift ruler reference so shared helpers (gutter-aware) line up with beat 0.
         let ruler_ref = Rect::from_min_max(
             Pos2::new(ruler_area.left() - TRACK_HEADER_WIDTH, ruler_area.top()),
             ruler_area.max,
+        );
+        let overlay_body = Rect::from_min_max(
+            Pos2::new(body.left(), track_timeline.top()),
+            Pos2::new(body.right(), pattern_timeline.bottom()),
         );
 
         let ruler_response = ui.interact(
@@ -827,7 +951,6 @@ impl PlaylistUi {
             ui.id().with("playlist_ruler"),
             Sense::click_and_drag(),
         );
-
         let gesture_active = self.active_drag.is_some()
             || self.marquee.is_some()
             || self.any_pattern_strip_gesture_active();
@@ -835,16 +958,11 @@ impl PlaylistUi {
             && handle_loop_region_pointer(
                 &ruler_response,
                 ruler_ref,
-                body,
+                overlay_body,
                 metrics,
                 project,
                 &mut self.dragging_loop_edge,
             );
-
-        // Ruler + timeline are separate interact regions (side-by-side), so playhead
-        // scrubbing must consult the ruler here as well. Body seeks already ran inside
-        // the scroll callback (before clip picks); continue an in-flight scrub on
-        // whichever region still owns the pointer.
         if !gesture_active && !loop_handled {
             if self.dragging_playhead {
                 let active = if response.interact_pointer_pos().is_some() {
@@ -855,7 +973,7 @@ impl PlaylistUi {
                 handle_timeline_playhead_pointer(
                     active,
                     ruler_ref,
-                    body,
+                    overlay_body,
                     metrics,
                     engine,
                     &mut self.dragging_playhead,
@@ -865,7 +983,7 @@ impl PlaylistUi {
                 handle_timeline_playhead_pointer(
                     &ruler_response,
                     ruler_ref,
-                    body,
+                    overlay_body,
                     metrics,
                     engine,
                     &mut self.dragging_playhead,
@@ -874,9 +992,13 @@ impl PlaylistUi {
             }
         }
 
-        // ---- Fixed header column (vertical scroll synced via content.top()) ----
-        ui.painter().with_clip_rect(headers_area).rect_filled(
-            headers_area,
+        ui.painter().with_clip_rect(track_headers).rect_filled(
+            track_headers,
+            0.0,
+            theme.track_header_bg,
+        );
+        ui.painter().with_clip_rect(pattern_headers).rect_filled(
+            pattern_headers,
             0.0,
             theme.track_header_bg,
         );
@@ -886,21 +1008,23 @@ impl PlaylistUi {
             egui::Stroke::new(1.5_f32, theme.key_divider),
         );
         ui.painter().line_segment(
-            [headers_area.right_top(), headers_area.right_bottom()],
+            [
+                Pos2::new(track_headers.right(), track_headers.top()),
+                Pos2::new(track_headers.right(), pattern_headers.bottom()),
+            ],
             egui::Stroke::new(1.5_f32, theme.key_divider),
         );
 
-        let headers_painter = ui.painter().with_clip_rect(headers_area);
+        let headers_painter = ui.painter().with_clip_rect(track_headers);
         let track_ids: Vec<u64> = project.tracks.iter().map(|t| t.id).collect();
         let mut next_automation_expanded = self.automation_expanded.clone();
-
         for (index, track) in project.tracks.iter().enumerate() {
             let Some(lane_rect) = layout.clip_lane_rect(body, index) else {
                 continue;
             };
             let header = Rect::from_min_max(
-                Pos2::new(headers_area.left(), lane_rect.top()),
-                Pos2::new(headers_area.right(), lane_rect.bottom()),
+                Pos2::new(track_headers.left(), lane_rect.top()),
+                Pos2::new(track_headers.right(), lane_rect.bottom()),
             );
             draw_track_header(
                 &headers_painter,
@@ -913,31 +1037,44 @@ impl PlaylistUi {
             );
         }
 
-        let priority_row = PatternStripUi::priority_row_rect(body, track_area_height);
-        let priority_header = Rect::from_min_max(
-            Pos2::new(headers_area.left(), priority_row.top()),
-            Pos2::new(headers_area.right(), priority_row.bottom()),
+        let pattern_headers_painter = ui.painter().with_clip_rect(pattern_headers);
+        let mut pattern_header_ui = ui.new_child(
+            UiBuilder::new()
+                .id_salt("playlist_pattern_headers")
+                .max_rect(pattern_headers)
+                .layout(Layout::top_down(Align::Min)),
         );
-        PatternStripUi::show_priority_header(ui, priority_header, headers_area, project, theme);
-
+        pattern_header_ui.set_clip_rect(pattern_headers);
+        let priority_row = PatternStripUi::priority_row_rect(pattern_body, 0.0);
+        let priority_header = Rect::from_min_max(
+            Pos2::new(pattern_headers.left(), priority_row.top()),
+            Pos2::new(pattern_headers.right(), priority_row.bottom()),
+        );
+        PatternStripUi::show_priority_header(
+            &mut pattern_header_ui,
+            priority_header,
+            pattern_headers,
+            project,
+            theme,
+        );
         for (lane_index, lane) in project.pattern_lanes.iter().enumerate() {
-            let strip_rect = PatternStripUi::strip_rect(body, track_area_height, lane_index);
+            let strip_rect = PatternStripUi::strip_rect(pattern_body, 0.0, lane_index);
             let header = Rect::from_min_max(
-                Pos2::new(headers_area.left(), strip_rect.top()),
-                Pos2::new(headers_area.right(), strip_rect.bottom()),
+                Pos2::new(pattern_headers.left(), strip_rect.top()),
+                Pos2::new(pattern_headers.right(), strip_rect.bottom()),
             );
             let lane_snapshot = lane.clone();
-            let mut row_ui = ui.new_child(
+            let mut row_ui = pattern_header_ui.new_child(
                 UiBuilder::new()
                     .id_salt(("playlist_pattern_lane_header", lane.id))
-                    .max_rect(header.intersect(headers_area))
+                    .max_rect(header.intersect(pattern_headers))
                     .layout(Layout::top_down(Align::Min)),
             );
-            row_ui.set_clip_rect(headers_area);
+            row_ui.set_clip_rect(pattern_headers);
             pattern_lane_header_row(
                 &mut row_ui,
                 header,
-                headers_area,
+                pattern_headers,
                 &lane_snapshot,
                 lane.id,
                 project,
@@ -951,30 +1088,29 @@ impl PlaylistUi {
                 pattern_lane_rename,
             );
         }
-
         let add_lane_row =
-            PatternStripUi::add_lane_row_rect(body, track_area_height, project.pattern_lanes.len());
+            PatternStripUi::add_lane_row_rect(pattern_body, 0.0, project.pattern_lanes.len());
         let add_lane_header = Rect::from_min_max(
-            Pos2::new(headers_area.left(), add_lane_row.top()),
-            Pos2::new(headers_area.right(), add_lane_row.bottom()),
+            Pos2::new(pattern_headers.left(), add_lane_row.top()),
+            Pos2::new(pattern_headers.right(), add_lane_row.bottom()),
         );
-        headers_painter.rect_filled(add_lane_header, 0.0, theme.track_header_bg);
+        pattern_headers_painter.rect_filled(add_lane_header, 0.0, theme.track_header_bg);
         let add_lane_button = Rect::from_center_size(
             add_lane_header.center(),
             Vec2::new(ADD_TRACK_BUTTON_SIZE, ADD_TRACK_BUTTON_SIZE),
         );
-        let add_lane_response = ui.interact(
+        let add_lane_response = pattern_header_ui.interact(
             add_lane_button,
-            ui.id().with("add_pattern_lane"),
+            pattern_header_ui.id().with("add_pattern_lane"),
             Sense::click(),
         );
-        headers_painter.rect_stroke(
+        pattern_headers_painter.rect_stroke(
             add_lane_button,
             4.0,
             egui::Stroke::new(1.0_f32, theme.separator),
             egui::StrokeKind::Inside,
         );
-        headers_painter.text(
+        pattern_headers_painter.text(
             add_lane_button.center(),
             egui::Align2::CENTER_CENTER,
             "+",
@@ -993,27 +1129,25 @@ impl PlaylistUi {
                 continue;
             };
             let header = Rect::from_min_max(
-                Pos2::new(headers_area.left(), lane_rect.top()),
-                Pos2::new(headers_area.right(), lane_rect.bottom()),
+                Pos2::new(track_headers.left(), lane_rect.top()),
+                Pos2::new(track_headers.right(), lane_rect.bottom()),
             );
             let track_snapshot = project.tracks.iter().find(|t| t.id == track_id).cloned();
             let Some(track_snapshot) = track_snapshot else {
                 continue;
             };
             let mut auto_expanded = next_automation_expanded.contains(&track_id);
-            // Child UI pinned to the header so M/S allocate_ui_at_rect cannot
-            // rewind the parent cursor (same fix as devices headers).
             let mut row_ui = ui.new_child(
                 UiBuilder::new()
                     .id_salt(("playlist_header_row", track_id))
-                    .max_rect(header.intersect(headers_area))
+                    .max_rect(header.intersect(track_headers))
                     .layout(Layout::top_down(Align::Min)),
             );
-            row_ui.set_clip_rect(headers_area);
+            row_ui.set_clip_rect(track_headers);
             track_header_row(
                 &mut row_ui,
                 header,
-                headers_area,
+                track_headers,
                 &track_snapshot,
                 track_id,
                 project,
@@ -1039,7 +1173,6 @@ impl PlaylistUi {
                 next_automation_expanded.remove(&track_id);
             }
         }
-
         for (index, track_id) in track_ids.iter().copied().enumerate() {
             if !self.automation_expanded.contains(&track_id) {
                 continue;
@@ -1059,8 +1192,8 @@ impl PlaylistUi {
             for (lane_i, lane_id) in lane_ids.iter().copied().enumerate() {
                 let sub_top = clip_lane.bottom() + lane_i as f32 * AUTOMATION_LANE_BODY_HEIGHT;
                 let sub_header = Rect::from_min_max(
-                    Pos2::new(headers_area.left(), sub_top),
-                    Pos2::new(headers_area.right(), sub_top + AUTOMATION_LANE_BODY_HEIGHT),
+                    Pos2::new(track_headers.left(), sub_top),
+                    Pos2::new(track_headers.right(), sub_top + AUTOMATION_LANE_BODY_HEIGHT),
                 );
                 self.automation.show_lane_header(
                     ui,
@@ -1078,37 +1211,37 @@ impl PlaylistUi {
             }
             let add_top = clip_lane.bottom() + lane_ids.len() as f32 * AUTOMATION_LANE_BODY_HEIGHT;
             let add_row = Rect::from_min_max(
-                Pos2::new(headers_area.left(), add_top),
-                Pos2::new(headers_area.right(), add_top + ADD_AUTOMATION_ROW_HEIGHT),
+                Pos2::new(track_headers.left(), add_top),
+                Pos2::new(track_headers.right(), add_top + ADD_AUTOMATION_ROW_HEIGHT),
             );
             self.automation
                 .show_add_lane_row(ui, add_row, project, track_id, history, theme);
         }
-
         self.automation_expanded = next_automation_expanded;
 
-        // ---- Ruler + playhead / loop (beside the timeline, not over headers) ----
         draw_ruler(
             &ui.painter().with_clip_rect(ruler_area),
             ruler_ref,
-            body,
+            overlay_body,
             metrics,
             total_beats,
             project.beats_per_bar,
             theme,
         );
-        let playhead_clip =
-            Rect::from_min_max(Pos2::new(timeline_area.left(), full.top()), full.max);
+        let playhead_clip = Rect::from_min_max(
+            Pos2::new(track_timeline.left(), ruler_area.top()),
+            Pos2::new(track_timeline.right(), pattern_timeline.bottom()),
+        );
         let clip_painter = ui.painter().with_clip_rect(playhead_clip);
         if let Some((loop_start, loop_end)) = project.loop_span() {
             let hover_edge = ruler_response.hover_pos().and_then(|pos| {
-                hit_test_loop_edge(ruler_ref, body, metrics, loop_start, loop_end, pos)
+                hit_test_loop_edge(ruler_ref, overlay_body, metrics, loop_start, loop_end, pos)
             });
             let highlighted = self.dragging_loop_edge.or(hover_edge);
             draw_loop_region(
                 &clip_painter,
                 ruler_ref,
-                body,
+                overlay_body,
                 metrics,
                 loop_start,
                 loop_end,
@@ -1121,7 +1254,7 @@ impl PlaylistUi {
         draw_playback_anchor(
             &clip_painter,
             ruler_ref,
-            body,
+            overlay_body,
             metrics,
             anchor,
             playhead,
@@ -1131,7 +1264,7 @@ impl PlaylistUi {
         draw_playhead(
             &clip_painter,
             ruler_ref,
-            body,
+            overlay_body,
             metrics,
             playhead,
             true,
@@ -1143,6 +1276,38 @@ impl PlaylistUi {
         }
         settings_dirty
     }
+}
+
+/// Height of the pinned pattern band inside the playlist body below the ruler.
+fn pattern_band_height_for(below_ruler_h: f32, desired: f32) -> f32 {
+    let available = (below_ruler_h - PATTERN_SPLITTER_HEIGHT).max(0.0);
+    let min_band = PATTERN_PRIORITY_ROW_HEIGHT.min(available);
+    let max_band = if available > MIN_TRACK_PANE_HEIGHT + min_band {
+        available - MIN_TRACK_PANE_HEIGHT
+    } else {
+        (available - 48.0).max(min_band).min(available)
+    };
+    let desired = if desired.is_finite() && desired > 0.0 {
+        desired
+    } else {
+        DEFAULT_PATTERN_BAND_HEIGHT
+    };
+    desired.clamp(min_band, max_band.max(min_band))
+}
+
+/// Shift+wheel and trackpad horizontal pans over the track pane. The pattern
+/// band's scroll area consumes its own horizontal wheel.
+fn nudge_horizontal_scroll(ui: &Ui, viewport: Rect, scroll_x: &mut f32, max_x: f32) {
+    if !ui.rect_contains_pointer(viewport) {
+        return;
+    }
+    let dx = ui.input(|input| input.smooth_scroll_delta.x);
+    if dx == 0.0 {
+        return;
+    }
+    *scroll_x = (*scroll_x - dx).clamp(0.0, max_x.max(0.0));
+    ui.ctx()
+        .input_mut(|input| input.smooth_scroll_delta.x = 0.0);
 }
 
 /// Beat-mapping rect for playlist scroll content. Shared `timeline_x` / `x_to_beat`
@@ -2552,7 +2717,7 @@ fn hit_test_clip_id(
     })
 }
 
-fn finish_clip_drag(
+pub(crate) fn finish_clip_drag(
     project: &mut Project,
     history: &mut EditHistory,
     selected: &mut HashSet<u64>,

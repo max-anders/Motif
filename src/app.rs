@@ -2915,22 +2915,28 @@ impl eframe::App for DawApp {
                 }
                 CenterView::PianoRoll { clip_id } => {
                     if self.project.clip(clip_id).is_some() {
-                        let DawApp {
-                            piano_roll,
-                            project,
-                            engine,
-                            settings,
-                            history,
-                            ..
-                        } = self;
-                        piano_roll.show(
-                            ui,
-                            clip_id,
-                            project,
-                            engine,
-                            history,
-                            settings.themes.colors(),
-                        );
+                        let next_clip = {
+                            let DawApp {
+                                piano_roll,
+                                project,
+                                engine,
+                                settings,
+                                history,
+                                ..
+                            } = self;
+                            piano_roll.show(
+                                ui,
+                                clip_id,
+                                project,
+                                engine,
+                                history,
+                                settings.themes.colors(),
+                            );
+                            piano_roll.take_open_clip_request()
+                        };
+                        if let Some(next_id) = next_clip {
+                            self.open_clip(next_id);
+                        }
                     } else {
                         self.back_to_playlist();
                     }

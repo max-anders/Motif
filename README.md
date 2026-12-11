@@ -27,16 +27,16 @@ If you found this through a comment thread or a social post: welcome. The projec
 
 ## Status
 
-**Early but usable sketchpad** (2026-09-29): playlist + piano roll editing with undo/redo, transport, cpal playback (built-in piano, CLAP/VST3, and imported audio sample clips), bottom mixer dock, plugin manager + editor windows (Linux X11/XWayland), multi-project `.motif` save/open with recent list + recovery autosave, and Settings for shortcuts, themes, plugins, editing, and project prefs. Not a full DAW.
+**Early but usable sketchpad** (2026-12-10): playlist + piano roll editing with undo/redo, transport, cpal playback (built-in piano, CLAP/VST3 including yabridge via `motif-plugin-host`, and imported audio sample clips), bottom mixer dock, plugin manager + editor windows (Linux X11/XWayland; yabridge editors float from the helper process), multi-project `.motif` save/open with recent list + recovery autosave, and Settings for shortcuts, themes, plugins, editing, and project prefs. Not a full DAW.
 
 | Area | State |
 |---|---|
 | Playlist (tracks / MIDI + audio clips) | Working (side-by-side track headers + ruler, like piano roll; Alt+Wheel lane zoom) |
-| Pattern strip + rack + row editor (section MIDI overrides) | Working (multi-lane strip + bake; rack inline step grid + Melody button; melody row editor) |
-| Per-track instruments (piano / CLAP / VST3) | Working (load off UI thread) |
-| Plugin manager (scan / cache) | Working (`plugin_cache.json` in CWD) |
-| Plugin editor GUI | Working on Linux (X11 / XWayland); not Wayland-native |
-| Piano roll (notes + key audition + copy/paste) | Working |
+| Pattern strip + rack + row editor (section MIDI overrides) | Working (pattern band pinned under the track list, drag to resize; rack inline step grid + Melody button; melody row editor) |
+| Per-track instruments (piano / CLAP / VST3) | Working (native in-process; yabridge in `motif-plugin-host`) |
+| Plugin manager (scan / cache) | Working (`plugin_cache.json`; yabridge dirs listed via `motif-plugin-host`) |
+| Plugin editor GUI | Working on Linux (X11 / XWayland); yabridge editors are child-owned windows; not Wayland-native |
+| Piano roll (notes + key audition + copy/paste) | Working (clip strip above the keys moves and resizes the open clip) |
 | MIDI clip variations (save-and-swap takes) | Working (piano-roll panel + playlist clip menu) |
 | Linked MIDI clips (shared takes across placements) | Working (link badge on clip; opt-in; sync on edit) |
 | Linked pattern blocks (shared row content) | Working (same link badge on strip blocks; sync on edit) |
@@ -119,8 +119,11 @@ sudo pacman -S --needed base-devel pkgconf openssl libxkbcommon wayland alsa-lib
 
 ```bash
 cd motif
+cargo build --bins
 cargo run
 ```
+
+`cargo build --bins` builds both `motif` and `motif-plugin-host` side by side. Rescan uses the helper (next to the Motif binary, or `MOTIF_PLUGIN_HOST`) so yabridge scan cannot abort the app. `cargo run` alone only builds `motif`.
 
 Release build (snappier UI):
 
@@ -128,7 +131,7 @@ Release build (snappier UI):
 cargo run --release
 ```
 
-Linux launcher install (build release, copy to `~/.local/opt/motif`, write a `.desktop` entry). The desktop file sets `Path=` to the repo so `settings.json` and `plugin_cache.json` stay in the project tree:
+Linux launcher install (build release, copy `motif` and `motif-plugin-host` side by side to `~/.local/opt/motif`, write a `.desktop` entry). The desktop file sets `Path=` to the repo so `settings.json` and `plugin_cache.json` stay in the project tree:
 
 ```bash
 ./scripts/ship-linux.sh
@@ -160,7 +163,7 @@ Symlink for a global command: `ln -sf "$(pwd)/scripts/ship-linux.sh" ~/bin/ship-
 - **Ctrl/Cmd+G** - merge adjacent selected clip(s) on the same track (remappable)
 - **Ctrl/Cmd+Z** - undo last clip/note edit (remappable)
 - **Ctrl/Cmd+Shift+Z** - redo (remappable)
-- **Add track** - menu: Built-in Piano or a scanned CLAP/VST3 instrument
+- **Add track** - menu: Built-in Piano or a scanned CLAP/VST3 instrument. The **+** under the last track lane does the same thing (it stays with the track list, above the pattern band)
 - **Ctrl/Cmd+W** - open add browser on Instruments (new track; remappable)
 - **Ctrl/Cmd+F** - open add browser on FX (remappable)
 - **Ctrl/Cmd+B** - open add browser on Samples (remappable)
@@ -181,15 +184,16 @@ Symlink for a global command: `ln -sf "$(pwd)/scripts/ship-linux.sh" ~/bin/ship-
 - **Shift + left-click**, **Shift + right-click empty timeline**, or **Shift + right-click drag** on the timeline - move playhead
 - **Right-click clip** - delete clip
 - **M button (bottom-right on clip)** - mute/unmute this clip only (track M/S still apply)
-- **Wheel** - scroll; **Shift+Wheel** - horizontal scroll; **Ctrl/Cmd+Wheel** - zoom time (zoom-out floor fits the whole arrangement in view); **Alt+Wheel** - zoom track lane height
-- **Scrollbars** - always-visible solid bars (drag to scroll)
-- Track headers are a fixed left column beside the timeline (not an overlay); vertical scroll stays synced with the lanes. The beat ruler is a fixed top strip beside the scrolling grid
+- **Wheel** - scroll the track list, or the pattern lanes when the pointer is over that band; **Shift+Wheel** - horizontal scroll (shared by both); **Ctrl/Cmd+Wheel** - zoom time (zoom-out floor fits the whole arrangement in view); **Alt+Wheel** - zoom track lane height (over the track list or the ruler)
+- **Scrollbars** - always-visible solid bars (drag to scroll). The horizontal bars on the track list and the pattern band stay locked together
+- Track headers are a fixed left column beside the timeline (not an overlay). The beat ruler is a fixed top strip. Drag the bar between the track list and the pattern lanes to resize the pattern band (the height is remembered in `settings.json`)
 
 ### Piano roll (clip editor)
 
 - **Back to playlist** or **Escape** - return to arrangement
 - **Variations panel** (right column; dismiss with **x**, reopen via **Variations** on the ruler) - list takes for this MIDI clip; click to activate; **New** (empty take), **From current** (clone active notes), rename / delete active
 - **Open from playlist** - horizontal zoom starts at the zoom-out floor (whole clip in view); wheel zoom afterward as usual
+- **Clip strip** (above the keys and the beat ruler) - this track's clips on their own timeline. The open clip is highlighted. Drag its body to move it; drag either edge to resize it (same as the playlist, one undo step). Lengthening while the note grid is zoomed out to fit keeps the new bars in view. Click another MIDI clip on the strip to open it. **Wheel** scrolls the strip; **Ctrl/Cmd+Wheel** zooms it. Creating clips stays on the playlist
 - **Left-click empty grid** - add a note (1 beat, snapped to 1/16; rejected if it would overlap another note on the same pitch)
 - **Left-click note** - select note
 - **Ctrl/Cmd+A** - select all notes in the clip (remappable)
@@ -219,7 +223,7 @@ Symlink for a global command: `ln -sf "$(pwd)/scripts/ship-linux.sh" ~/bin/ship-
 
 ### Pattern strip, rack, and row editor (section MIDI overrides)
 
-The pattern strip sits under the playlist tracks for drafting section-scoped MIDI overrides (verse/chorus variations) without touching playlist clips. Stacked lanes share scroll/zoom; the top lane wins when two blocks claim the same track over the same time.
+The pattern band is pinned to the bottom of the playlist for drafting section-scoped MIDI overrides (verse/chorus variations) without touching playlist clips. It has its own vertical scroll; time zoom, the ruler, and the playhead stay shared with the track list. Extra lanes scroll inside the band instead of growing it. The top lane wins when two blocks claim the same track over the same time.
 
 - **Playlist / Patterns row** (between track lanes and pattern strip) - toggle playback priority: **Patterns** (default) replaces playlist MIDI where pattern rows have notes; **Playlist** plays arrangement clips and treats unlocked pattern rows as draft until bake, lock, or block solo. Persisted in the `.motif` project.
 - **Click a lane header** - select that pattern lane (accent outline)
@@ -282,7 +286,7 @@ Motif hosts **CLAP** and **VST3** instruments in-process via [truce-rack](https:
 - **Right-click a plugin track header → Open plugin editor** to show the instrument GUI. Editors are X11-only; Motif forces the **X11** winit backend on Linux (XWayland under Hyprland) so host + editor share one stack. Native Wayland Motif + XWayland plugin windows often float but ignore clicks. Override with `MOTIF_UNIX_BACKEND=wayland` if you need a Wayland Motif window. The editor is a dialog (`WM_CLASS` = `MotifPluginEditor`) so Hyprland should float it. Close via the window chrome or the same menu.
 - **Vital Linux GUI (NVIDIA EGL):** **1.6.4** abort()s the host when you open the editor; Motif warns first (skipped for **1.6.0**, which is the known-good Linux GUI). Audio still works. **Preferred fix:** install **Vital 1.6.0** from [vital.audio](https://vital.audio) (Linux zip on Arch), copy `lib/clap/Vital.clap` to `~/.clap/` and `lib/vst3/Vital.vst3` to `~/.vst3/` (replace the old bundles; do not nest `Vital.vst3` inside itself), then **Settings -> Plugin Manager -> Rescan**. Existing tracks keep the same plugin id and load whatever files are on disk. Optional last resort (all plugin GUIs, EGL is process-wide): `MOTIF_PLUGIN_GL=software cargo run`. Motif's own window uses wgpu (Vulkan) either way.
 - Good Linux smoke targets: native **Vital 1.6.0** (GUI) or **Surge XT** (CLAP/VST3).
-- **Serum / yabridge on Linux is not supported** in Motif. yabridge VST3 stubs need a Wine host process; scanning or loading them in-process aborts Motif (`Assertion bridge failed`). Do not add `~/.vst3/yabridge` as an extra scan path. Use a **native Linux** CLAP/VST3 (e.g. Vital, Surge XT).
+- **Serum / yabridge on Linux:** Rescan lists yabridge CLAP/VST3 from `~/.vst3/yabridge`, `~/.clap/yabridge`, and any extra yabridge paths you add. Serum / Serum 2 should appear under **Cached instruments**; Serum 2 FX stays an effect. Scan, load, audio, and the editor GUI all run in a helper process (`motif-plugin-host`) so a Wine/bridge abort cannot kill Motif. Wine + [yabridge](https://github.com/robbert-vdh/yabridge) must already be installed and working (`yabridgectl sync`); Motif does not bundle them. Native Linux plugins (Vital, Surge XT) stay in-process. The yabridge editor is a separate floating X11 window (not embedded into Motif). Open/Close from the track header, the open-editors strip, Space -> Motif transport, and the close chord work the same as native editors. The helper sets `WINEDEBUG=fixme-all` unless you already exported `WINEDEBUG` (override if you need Wine traces).
 
 ## Architecture
 
@@ -292,9 +296,9 @@ UI (egui)
   -> PlaylistUi / PianoRollUi (shared timeline navigation)
   -> DawEngine trait
        -> AudioEngine (audio-clock transport; cpal mix + sample-accurate sequencing;
-                       shared plugin slots + editor host)
+                       in-process plugin slots + sandbox clients; editor host)
        -> MockEngine (silent fallback / tests)
-  -> PluginCatalog (scan cache; load off the audio thread)
+  -> PluginCatalog (scan cache; yabridge scan/load in motif-plugin-host; load off the audio thread)
 ```
 
 If the audio device fails to open, Motif keeps the transport UI and reports it in the status line.
